@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>WillChart Insights: Simulation Evidence for Accreditation</title>
+<style>
+:root{
+  --red:#C8102E; --red-dark:#9E0B23; --red-soft:#FBEAEC; --ink:#161616; --ink2:#3D3D3D; --muted:#6B6B6B;
+  --line:#E4E1DC; --bg:#F6F5F3; --card:#FFFFFF; --black:#141414;
+  --good:#2E7D4F; --warn:#D99A1E; --gap:#B42318; --na:#9AA0A6; --bar:#3D3D3D;
+  --r:10px; --font: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--font)}
+button,select,input{font:inherit;color:inherit}
+.topbar{height:4px;background:var(--red)}
+header{background:var(--black);color:#fff;padding:14px 24px;display:flex;align-items:center;gap:16px}
+.mark{width:38px;height:38px;border-radius:8px;background:var(--red);display:grid;place-items:center;font-weight:800;font-size:17px;letter-spacing:-.5px}
+header h1{margin:0;font-size:19px;font-weight:700;letter-spacing:.2px}
+header .tag{font-size:12.5px;color:#C9C9C9;margin-top:1px}
+header .sp{flex:1}
+.lock{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#DADADA;background:#262626;border:1px solid #333;padding:6px 11px;border-radius:999px}
+.lock i{width:8px;height:8px;border-radius:50%;background:#4CAF50;display:inline-block}
+.wrap{display:grid;grid-template-columns:300px 1fr;gap:20px;padding:20px 24px;max-width:1500px;margin:0 auto}
+aside{display:flex;flex-direction:column;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.card h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--ink2)}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 13px;cursor:pointer;font-weight:600;font-size:13.5px}
+.btn:hover{border-color:#bdb8b0}
+.btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+.btn.primary:hover{background:var(--red-dark)}
+.btn.ghost{background:transparent}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.drop{border:2px dashed #CFCAC2;border-radius:var(--r);padding:16px;text-align:center;color:var(--muted);font-size:13px;margin-bottom:10px;transition:.15s}
+.drop.over{border-color:var(--red);background:var(--red-soft);color:var(--red-dark)}
+.stat{display:flex;justify-content:space-between;font-size:13px;padding:3px 0;border-bottom:1px dashed var(--line)}
+.stat:last-child{border:0}
+.stat b{font-variant-numeric:tabular-nums}
+label.f{display:block;font-size:12px;color:var(--muted);font-weight:600;margin:9px 0 3px}
+select.in,input.in{width:100%;min-width:0;border:1px solid var(--line);border-radius:7px;padding:7px 9px;background:#fff}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.tw{overflow-x:auto;margin:6px 0 12px}
+.tw table.t{margin:0}
+.chk{display:flex;gap:8px;align-items:center;font-size:13px;margin-top:10px}
+.note{font-size:12.5px;color:var(--muted)}
+main{min-width:0}
+.toolbar{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-bottom:16px;flex-wrap:wrap}
+.toolbar select{min-width:340px;font-weight:600;border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:#fff}
+.toolbar .sp{flex:1}
+.report{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:26px 30px;min-height:420px}
+.rh{border-bottom:3px solid var(--red);padding-bottom:12px;margin-bottom:18px;display:flex;align-items:flex-end;gap:16px}
+.rh h2{margin:0;font-size:22px}
+.rh .sub{color:var(--muted);font-size:13px;margin-top:3px}
+.rh .meta{margin-left:auto;text-align:right;font-size:12px;color:var(--muted)}
+.lead{font-size:14.5px;color:var(--ink2);max-width:900px;margin:0 0 16px}
+h3{font-size:15px;margin:22px 0 8px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin:6px 0 10px}
+.kpi{border:1px solid var(--line);border-radius:9px;padding:12px 14px;background:#FCFBFA}
+.kpi .v{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
+.kpi .l{font-size:12px;color:var(--muted);font-weight:600}
+.kpi .s{font-size:11.5px;color:var(--muted)}
+table.t{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0 12px}
+table.t th{background:#F1EFEB;text-align:left;font-weight:700;padding:7px 9px;border-bottom:1px solid var(--line);font-size:12px;color:var(--ink2);white-space:nowrap}
+table.t td{padding:6px 9px;border-bottom:1px solid #EFEDE9;vertical-align:top}
+table.t td.n,table.t th.n{text-align:right;font-variant-numeric:tabular-nums}
+table.t tr:hover td{background:#FAF9F7}
+.pill{display:inline-block;white-space:nowrap;font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:999px;border:1px solid}
+.p-good{color:var(--good);border-color:#B9D8C5;background:#EEF7F1}
+.p-warn{color:#8A5A00;border-color:#EBCF94;background:#FDF6E7}
+.p-gap{color:var(--gap);border-color:#EDB7B1;background:#FDEFEE}
+.p-na{color:#5F6368;border-color:#D5D8DB;background:#F4F5F6}
+.bars{display:flex;flex-direction:column;gap:7px;margin:8px 0 14px;max-width:860px}
+.bar{display:grid;grid-template-columns:230px 1fr 64px;align-items:center;gap:10px;font-size:12.5px}
+.bar .lb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink2)}
+.bar .tr{height:16px;background:#F1EFEB;border-radius:4px;overflow:hidden;display:flex}
+.bar .fl{height:100%;background:var(--bar);border-radius:0 4px 4px 0}
+.bar .fl.red{background:var(--red)}
+.bar .vl{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.stk .tr{gap:2px;background:transparent}
+.stk .sg{height:100%;color:#fff;font-size:10.5px;font-weight:700;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.stk .sg:last-child{border-radius:0 4px 4px 0}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--ink2);margin:4px 0}
+.legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.callout{border-left:4px solid var(--red);background:var(--red-soft);padding:10px 14px;border-radius:0 8px 8px 0;font-size:13px;margin:10px 0 14px;max-width:900px}
+.callout.gray{border-color:#8A8A8A;background:#F3F2F0}
+.multi{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.mini{border:1px solid var(--line);border-radius:9px;padding:12px}
+.mini h4{margin:0 0 8px;font-size:13px}
+.vb{display:flex;align-items:flex-end;gap:6px;height:110px;border-bottom:1px solid var(--line);padding-top:14px}
+.vb div{flex:1;background:var(--red);border-radius:4px 4px 0 0;position:relative;min-height:2px}
+.vb div span{position:absolute;top:-16px;left:0;right:0;text-align:center;font-size:10.5px;font-weight:700;color:var(--ink2)}
+.vbl{display:flex;gap:6px;font-size:10px;color:var(--muted);margin-top:4px}
+.vbl span{flex:1;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.empty{text-align:center;padding:60px 20px;color:var(--muted)}
+.empty h2{color:var(--ink);font-size:22px;margin:0 0 8px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;max-width:860px;margin:26px auto 0;text-align:left}
+.steps div{border:1px solid var(--line);border-radius:9px;padding:14px;background:#FCFBFA}
+.steps b{display:block;color:var(--red);font-size:12px;letter-spacing:.6px;text-transform:uppercase;margin-bottom:4px}
+.banner{background:#FFF4D6;border:1px solid #EBCF94;color:#6B4A00;border-radius:8px;padding:8px 12px;font-size:13px;margin-bottom:12px;font-weight:600}
+.foot{font-size:11.5px;color:var(--muted);border-top:1px solid var(--line);margin-top:24px;padding-top:10px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--black);color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+details.src summary{cursor:pointer;font-size:12.5px;color:var(--ink2);font-weight:600}
+.small{font-size:12px}
+@media (max-width:980px){.wrap{grid-template-columns:1fr}.toolbar select{min-width:0;width:100%}.steps{grid-template-columns:1fr}}
+@media print{
+  @page{margin:.5in}
+  body{background:#fff}
+  header,.topbar,aside,.toolbar,.toast,.noprint{display:none!important}
+  .wrap{display:block;padding:0}
+  .report{border:0;padding:0}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  table.t tr{break-inside:avoid}
+  h3{break-after:avoid}
+}
+</style>
+</head>
+<body>
+<div class="topbar"></div>
+<header>
+  <div class="mark" aria-hidden="true">W</div>
+  <div><h1>WillChart Insights</h1><div class="tag">Simulation evidence for BRN, AACN Essentials and program evaluation</div></div>
+  <div class="sp"></div>
+  <div class="lock" title="This page makes no network requests. Files are read in this browser only."><i></i>Offline. Nothing leaves this computer.</div>
+</header>
+
+<div class="wrap">
+<aside>
+  <div class="card">
+    <h2>1. Load data</h2>
+    <div class="drop" id="drop">Drop a thumb drive folder, BRN Record files or <b>willchart_state.json</b> here</div>
+    <div class="btns">
+      <button class="btn primary" id="bFolder">Choose folder</button>
+      <button class="btn" id="bFiles">Choose files</button>
+    </div>
+    <input type="file" id="inFolder" webkitdirectory multiple hidden>
+    <input type="file" id="inFiles" multiple accept=".html,.htm,.json" hidden>
+    <div style="margin-top:12px" id="loadStats"><div class="note">No data loaded. Load more than one drive and duplicate runs are merged automatically.</div></div>
+    <div class="btns" style="margin-top:10px">
+      <button class="btn ghost small" id="bSample">Load sample data</button>
+      <button class="btn ghost small" id="bClear" disabled>Clear all</button>
+    </div>
+  </div>
+
+  <div class="card" id="filterCard">
+    <h2>2. Filter</h2>
+    <label class="f" for="fSem">Semester</label><select class="in" id="fSem"></select>
+    <label class="f" for="fCourse">Course</label><select class="in" id="fCourse"></select>
+    <label class="f" for="fSim">Simulation</label><select class="in" id="fSim"></select>
+    <label class="f" for="fGroup">Group</label><select class="in" id="fGroup"></select>
+    <div class="row2">
+      <div><label class="f" for="fFrom">From</label><input class="in" type="date" id="fFrom"></div>
+      <div><label class="f" for="fTo">To</label><input class="in" type="date" id="fTo"></div>
+    </div>
+    <label class="chk"><input type="checkbox" id="fHideFac"> Hide facilitator names</label>
+    <button class="btn ghost small" id="bReset" style="margin-top:10px">Reset filters</button>
+  </div>
+
+  <div class="card">
+    <h2>Privacy</h2>
+    <p class="note" style="margin:0">Student initials are stripped as files are read. Reports show groups only (Group A / Group B), never individual students. Data stays in this browser tab and is gone when you close it. Keep the thumb drives secured.</p>
+  </div>
+</aside>
+
+<main>
+  <div class="toolbar">
+    <select id="rSel" aria-label="Choose a report"></select>
+    <div class="sp"></div>
+    <button class="btn" id="bCsv" disabled>Download CSV</button>
+    <button class="btn" id="bData" disabled>Export de-identified dataset</button>
+    <button class="btn primary" id="bPrint" disabled>Print / Save PDF</button>
+  </div>
+  <div class="report" id="report"></div>
+</main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   WillChart Insights
+   Reads WillChart BRN Record files (.html) and WillChart State files
+   (willchart_state.json), de-identifies them, merges duplicate runs,
+   and builds accreditation reports. Runs fully offline in one file.
+   ===================================================================== */
+const APP_VERSION = '1.0';
+
+/* ---------- reference data (from WillChart BetaV241; refreshed if a WillChart file is loaded) ---------- */
+let REG = {"1":["Lloyd Bennett","Adult Health I","S2","L Total Hip Arthroplasty","76"],"2":["Kenneth Bronson","Adult Health I","S3","Pneumonia","27"],"3":["Kenneth Bronson","Adult Health I","S4","Pneumonia","27"],"4":["Charles Jones","Adult Health I","S1","CHF","68"],"5":["Dale Mayman","Adult Health II","S1","Hepatic Encephalopathy","64"],"6":["Carl Shapiro","Adult Health II","S2","Angina (CAD)","54"],"7":["Brandon Sharp","Adult Health II","S3","Complete C5 quadriplegia","21"],"8":["Skyler Hansen","Adult Health I","S5","Diabetic Type I (new onset)","18"],"9":["Vincent Brody","Critical Care","S1","COPD Exacerbation","67"],"10":["Liling Sung","Critical Care","S3","Altered Mental Status, Generalized weakness","72"],"11":["Doris Bowman","Fundamentals","S2","Asthma Exacerbation","39"],"12":["Valerie Jones","Fundamentals","S4","UTI","78"],"30":["Valerie Jones — Med Pass","Fundamentals","S4b","UTI","78"],"13":["Kyle Falconer","Mental Health","S1","Insomnia, Anxiety","19"],"14":["Elena Acosta","Mental Health","S3","EtOH Withdrawal/Abdominal pain","54"],"15":["Maria Sanchez","OB","S1","Induction of labor for GDM","32"],"17":["Jonathan Fuller","Peds","S1","Asthma Exacerbation","7"],"18":["Ramesh Patel","Adult Health II","S1","Right flank pain","45"],"19":["Kendra M. Soto-Tunix","OB","","Vaginal delivery; GDM","32"],"20":["Baby Boy Soto-Tunix","OB","","Neonatal hypoglycemia; LGA","12 hours"],"21":["Li Na Chen","Mental Health","","Major depressive disorder; suicide attempt (acetaminophen and ibuprofen overdose)","40"],"22":["Tyreese Williams","Peds","S2","Diarrhea, lethargy, poor intake","7 months"],"23":["Bob Smith","Practice","","Low-grade fever and knee pain after a fall","45"],"24":["Kendra M. Soto-Tunix","OB","","Vaginal delivery; GDM","32"],"25":["Baby Boy Soto-Tunix","OB","","Neonatal hypoglycemia; LGA","12 hours"],"26":["Marilyn Hughes","Fundamentals","S1","R/O L lower leg fracture","45"],"27":["Jane Keys","Fundamentals","S3","Ulcerative Colitis","53"],"28":["Mandy White","Mental Health","S4","Near syncopal episode","16"],"29":["Trey Anderson","Critical Care","S2","Bradycardia","73"],"31":["Baby Boy Sanchez","OB","S1b","Healthy term newborn; LGA (mother with GDM)","30 minutes"],"32":["Joe Jackson","Fundamentals","S5","Dehydration with nausea and vomiting from viral gastroenteritis","58"]};  /* id -> [chart name, course, scenario, diagnosis, age] */
+let REG_SRC = 'WillChart BetaV241 (built in)';
+const DISTRACTOR = [901, 902], PRACTICE_ID = 23;
+const COMPS = [
+  { n: 1, t: 'Patient-Centered Care', dom: [1, 2, 3, 6] }, { n: 2, t: 'Professionalism', dom: [1, 6, 9, 10] },
+  { n: 3, t: 'Leadership', dom: [1, 5, 6, 7, 10] }, { n: 4, t: 'Systems-Based Practice', dom: [1, 3, 5, 6, 7] },
+  { n: 5, t: 'Informatics and Healthcare Technologies', dom: [1, 8] }, { n: 6, t: 'Communication', dom: [1, 2, 3, 6] },
+  { n: 7, t: 'Teamwork and Collaboration', dom: [1, 6, 9, 10] }, { n: 8, t: 'Safety', dom: [1, 5] },
+  { n: 9, t: 'Quality Improvement', dom: [1, 5] }, { n: 10, t: 'Evidence-Based Practice', dom: [1, 2, 3, 4, 5, 10] }];
+const DOMAINS = { 1: 'Knowledge for Nursing Practice', 2: 'Person-Centered Care', 3: 'Population Health', 4: 'Scholarship for Nursing Discipline',
+  5: 'Quality and Safety', 6: 'Interprofessional Partnerships', 7: 'Systems-Based Practice', 8: 'Informatics and Healthcare Technologies',
+  9: 'Professionalism', 10: 'Personal, Professional, and Leadership Development' };
+const COMP_EVIDENCE = { 1: ['vitals', 'focused'], 2: [], 3: [], 4: ['escalation'], 5: ['id'], 6: ['escalation'], 7: [], 8: ['meds', 'id'], 9: [], 10: ['vitals', 'focused', 'meds'] };
+let SIM_COMPS = { 3: { primary: [8], support: [6, 1, 10] }, 5: { primary: [8], support: [1, 6, 4, 10] }, 10: { primary: [6], support: [4, 8, 10, 1] }, 15: { primary: [8], support: [1, 6, 4, 10] }, 32: { primary: [1], support: [8, 6] } };
+const SIM_COMPS_DEFAULT = { primary: [1], support: [8, 6, 10] };
+const CHK = [
+  ['pre', 'pb_prep', 'Pre-simulation preparation assigned'], ['pre', 'pb_orient', 'Orientation to the environment, manikin, equipment and WillChart'],
+  ['pre', 'pb_fiction', 'Fiction contract and basic assumption stated'], ['pre', 'pb_safe', 'Psychological safety and confidentiality expectations reviewed'],
+  ['pre', 'pb_obj', 'Learning objectives shared with students'], ['pre', 'pb_roles', 'Roles assigned'], ['pre', 'pb_report', 'Handoff report given'],
+  ['des', 'sd_scn', 'Scenario designed from course outcomes'], ['des', 'sd_env', 'Environment prepared'], ['des', 'sd_cues', 'Facilitator cues delivered as designed'],
+  ['deb', 'db_imm', 'Debriefing held immediately after the scenario'], ['deb', 'db_fac', 'Led by a facilitator prepared in debriefing'],
+  ['deb', 'db_obj', 'Learning objectives revisited'], ['deb', 'db_safe', 'Psychological safety maintained'], ['deb', 'db_refl', 'Students reflected on actions'],
+  ['pi', 'pi_conf', 'Confidentiality and fiction agreement reviewed'], ['pi', 'pi_cond', 'Professional, respectful conduct maintained']];
+const CHK_SEC = { pre: 'Prebriefing: preparation and briefing', des: 'Simulation design, facilitation and operations', deb: 'The debriefing process', pi: 'Professional integrity' };
+const OBJ_TAGS = [['id', /identity|two identifiers/i, 'Patient identification'], ['med', /medication/i, 'Medication administration'], ['vs', /vital signs/i, 'Vital signs'],
+  ['assess', /focused assessment/i, 'Focused assessment'], ['esc', /change in condition|ISBAR/i, 'Recognize change and escalate (ISBAR)'], ['pri', /PMARCHP|prioritize/i, 'Prioritization and teamwork (PMARCHP)'],
+  ['mh', /mental status|suicide|withdrawal/i, 'Mental health safety']];
+const ST = { good: { l: 'Met', c: 'var(--good)', p: 'p-good' }, warn: { l: 'Partial', c: 'var(--warn)', p: 'p-warn' }, miss: { l: 'Gap', c: 'var(--gap)', p: 'p-gap' }, na: { l: 'Not assessed', c: 'var(--na)', p: 'p-na' }, debrief: { l: 'Debrief-rated', c: 'var(--na)', p: 'p-na' } };
+
+/* ---------- state ---------- */
+const S = { recs: new Map(), files: [], skipped: [], dupes: 0, practice: 0, sample: false, report: 'exec', csv: null };
+
+/* ---------- small helpers ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const J = (s, d) => { try { const v = JSON.parse(s); return v == null ? d : v; } catch (e) { return d; } };
+const pad = n => String(n).padStart(2, '0');
+const pct = (a, b) => b ? Math.round(100 * a / b) : null;
+const fp = v => v == null ? '–' : v + '%';
+const num = v => v == null || v === '' || isNaN(v) ? null : +v;
+const sum = a => a.reduce((t, x) => t + (+x || 0), 0);
+const median = a => { const b = a.filter(x => x != null && !isNaN(x)).sort((x, y) => x - y); if (!b.length) return null; const m = b.length >> 1; return b.length % 2 ? b[m] : Math.round((b[m - 1] + b[m]) / 2); };
+const fmtH = m => m == null ? '–' : (Math.round(m / 6) / 10).toLocaleString();
+const toast = t => { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2600); };
+const semesterOf = d => (d.getMonth() >= 7 ? 'Fall' : d.getMonth() >= 5 ? 'Summer' : 'Spring') + ' ' + d.getFullYear();
+const semKey = s => { const m = /(\w+) (\d{4})/.exec(s || ''); return m ? +m[2] * 10 + ({ Spring: 1, Summer: 2, Fall: 3 }[m[1]] || 0) : 0; };
+const hhmmMin = t => { const x = /^(\d{1,2}):?(\d{2})$/.exec(String(t || '').trim()); return x ? +x[1] * 60 + +x[2] : null; };
+const courseBase = c => String(c || '').replace(/\s*\(.*\)\s*$/, '').trim() || 'Other';
+function areaOf(course) {
+  const c = String(course || '');
+  if (/\bOB\b|obstet|matern|newborn|labor/i.test(c)) return 'Obstetrics';
+  if (/peds|pediatric|child/i.test(c)) return 'Pediatrics';
+  if (/mental|psych/i.test(c)) return 'Mental Health / Psychiatric';
+  if (/geri/i.test(c)) return 'Geriatrics';
+  if (/practice/i.test(c)) return 'Practice';
+  return 'Medical-Surgical';
+}
+const facName = (() => { const map = new Map(); return f => { if (!f) return '–'; if (!$('fHideFac').checked) return f; if (!map.has(f)) map.set(f, 'Facilitator ' + (map.size + 1)); return map.get(f); }; })();
+
+/* =====================================================================
+   LOADING
+   ===================================================================== */
+async function readEntries(items) {
+  const out = [];
+  const walk = (entry, path) => new Promise(res => {
+    if (entry.isFile) entry.file(f => { f._path = path + f.name; out.push(f); res(); }, () => res());
+    else if (entry.isDirectory) {
+      const rd = entry.createReader(), all = [];
+      const more = () => rd.readEntries(async es => { if (!es.length) { for (const e of all) await walk(e, path + entry.name + '/'); res(); } else { all.push(...es); more(); } }, () => res());
+      more();
+    } else res();
+  });
+  for (const it of items) { const e = it.webkitGetAsEntry && it.webkitGetAsEntry(); if (e) await walk(e, ''); else { const f = it.getAsFile && it.getAsFile(); if (f) out.push(f); } }
+  return out;
+}
+async function loadFiles(list) {
+  const files = [...list].filter(f => /\.(html?|json)$/i.test(f.name));
+  if (!files.length) { toast('No .html or .json files found there.'); return; }
+  if (S.sample) clearAll(true);
+  const before = S.recs.size; let n = 0;
+  $('loadStats').innerHTML = '<div class="note">Reading ' + files.length + ' file(s)…</div>';
+  for (const f of files) {
+    n++;
+    if (n % 10 === 0) { $('loadStats').innerHTML = '<div class="note">Reading ' + n + ' of ' + files.length + '…</div>'; await new Promise(r => setTimeout(r)); }
+    const path = deidPath(f._path || f.webkitRelativePath || f.name);
+    try {
+      if (f.size > 60e6) { S.skipped.push([path, 'Larger than 60 MB']); continue; }
+      const text = await f.text();
+      const kind = await ingest(text, path, f.name);
+      if (kind) S.files.push([path, kind]); else S.skipped.push([path, 'Not a WillChart BRN Record or State file']);
+    } catch (e) { S.skipped.push([path, 'Could not read: ' + e.message]); }
+  }
+  refreshAll();
+  toast((S.recs.size - before) + ' new simulation record(s) added. ' + S.recs.size + ' total.');
+}
+/* strip the initials segment WillChart puts at the end of BRN file names */
+function deidPath(p) { return String(p).replace(/(WillChart_BRN__.*__)([^_/\\]*)(\.html?)$/i, (m, a, b, c) => a + (b && b !== '-' ? 'xx' : '-') + c); }
+
+async function ingest(text, path, name) {
+  if (/\.json$/i.test(name)) {
+    const o = J(text, null); if (!o) return null;
+    if (o.keys && o.keys.willchart_archive_v1 != null) { const runs = J(o.keys.willchart_archive_v1, []); runs.forEach(r => addRun(r, null, path)); return 'State file (' + runs.length + ' runs)'; }
+    if (o.format === 'willchart-run-archive' && Array.isArray(o.runs)) { o.runs.forEach(r => addRun(r, null, path)); return 'Run archive (' + o.runs.length + ' runs)'; }
+    if (Array.isArray(o) && o[0] && o[0].store) { o.forEach(r => addRun(r, null, path)); return 'Run archive (' + o.length + ' runs)'; }
+    return null;
+  }
+  if (/const DATA = \{"patients"/.test(text)) { return refreshRegistry(text) ? 'WillChart app (chart list refreshed)' : null; }
+  const m = /<script type="application\/json" id="willchart-run">([\s\S]*?)<\/script>/.exec(text);
+  if (m) {
+    const data = J(m[1], null); if (!data || !Array.isArray(data.runs)) return null;
+    let docs = [];
+    try { const d = new DOMParser().parseFromString(text.replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<img[^>]*>/gi, ''), 'text/html'); docs = [...d.querySelectorAll('.ppf.brn')].map(parseDoc); } catch (e) {}
+    data.runs.forEach(r => addRun(r, docs, path));
+    return 'BRN Record';
+  }
+  if (/const DATA = \{"patients"/.test(text)) { return refreshRegistry(text) ? 'WillChart app (chart list refreshed)' : null; }
+  return null;
+}
+function refreshRegistry(text) {
+  try {
+    const line = /const DATA = (\{"patients".*?);\s*\n/.exec(text); if (!line) return false;
+    const D = JSON.parse(line[1]), R = {};
+    D.patients.forEach(p => { const d = p.demo || {}; R[p.id] = [d.name || p.name, p.course || '', p.scen || '', d.dx || '', d.age || '']; });
+    REG = R;
+    const sc = /const SIM_COMPS = (\{[^;]*\});/.exec(text);
+    if (sc) { const o = J(sc[1].replace(/([{,]\s*)([A-Za-z_]\w*|\d+)\s*:/g, '$1"$2":'), null); if (o) SIM_COMPS = o; }
+    const v = /WillChart[_ ]?Beta ?V?(\d+)/i.exec(text.slice(0, 4000)); REG_SRC = 'Loaded WillChart file' + (v ? ' (V' + v[1] + ')' : '');
+    S.recs.forEach(r => applyReg(r));
+    return true;
+  } catch (e) { return false; }
+}
+
+/* ---------- parse the printed BRN Record (what the facilitator attested) ---------- */
+function parseDoc(root) {
+  const D = { meta: {}, chk: [], objs: [], evals: [], meds: [], comps: [], evType: '', rem: '' };
+  const tds = [...root.querySelectorAll('table.meta td')].map(td => td.textContent.replace(/\s+/g, ' ').trim());
+  tds.forEach(t => {
+    let x;
+    if ((x = /^Date:\s*(.*)$/.exec(t))) D.meta.date = x[1];
+    else if ((x = /^Course:\s*(.*)$/.exec(t))) D.meta.course = x[1];
+    else if ((x = /^Facilitator\(s\):\s*(.*)$/.exec(t))) D.meta.fac = x[1];
+    else if ((x = /^Simulated patient:\s*(.*)$/.exec(t))) D.meta.patient = x[1];
+    else if ((x = /^Diagnosis:\s*(.*)$/.exec(t))) D.meta.dx = x[1];
+    else if ((x = /^Students:\s*(\d*)\s*(.*?)\s*\(names/.exec(t))) { D.meta.nstu = x[1]; D.meta.group = x[2]; }
+    else if ((x = /^Scenario start:\s*(\S*)/.exec(t))) D.meta.start = x[1];
+    else if ((x = /^End:\s*(\S*)(?:.*Duration:\s*(\d+))?/.exec(t))) { D.meta.end = x[1]; D.meta.dur = x[2]; }
+    else if ((x = /^Prebrief:\s*(\d*)\s*min.*Debrief:\s*(\d*)/.exec(t))) { D.meta.pb = x[1]; D.meta.db = x[2]; }
+  });
+  const on = el => { const b = el && el.querySelector('.bx'); return b ? b.textContent.indexOf('☑') >= 0 : null; };
+  let sec = '';
+  [...root.children].forEach(el => {
+    if (el.classList.contains('sec')) { sec = el.textContent.trim(); return; }
+    if (el.matches('table.ck')) [...el.querySelectorAll('tr')].forEach(tr => { const tdv = tr.querySelectorAll('td'); if (tdv.length >= 2) D.chk.push({ sec: sec, text: tdv[1].textContent.trim(), met: on(tdv[0]) }); });
+    else if (el.matches('table.tb.med')) [...el.querySelectorAll('tr')].slice(1).forEach(tr => { const c = tr.querySelectorAll('td'); if (c.length >= 3) { const tm = c[2].textContent.trim(); D.meds.push({ text: c[0].textContent.trim(), status: c[1].textContent.trim(), time: (/^\d{4}/.exec(tm) || [''])[0], scanned: /^\d{4} \//.test(tm) && !/NOT SCANNED/i.test(tm) }); } });
+    else if (el.matches('table.tb')) [...el.querySelectorAll('tr')].slice(1).forEach(tr => { const c = tr.querySelectorAll('td'); if (c.length >= 2) (/^1\./.test(sec) ? D.objs : D.evals).push({ text: c[1].textContent.trim(), met: on(c[0]) }); });
+    else if (el.classList.contains('sm')) {
+      const t = el.textContent;
+      if (/Evaluation type:/.test(t)) { const b = el.querySelector('b'); D.evType = b ? b.textContent.trim() : ''; }
+      if (/Remediation:/.test(t)) { const bx = [...el.querySelectorAll('.bx')]; D.rem = bx[1] && bx[1].textContent.indexOf('☑') >= 0 ? 'Faculty remediation' : 'None required'; }
+    }
+  });
+  root.querySelectorAll('.cmp-row').forEach(row => {
+    const cls = (/cmp-(good|warn|miss|na|debrief)/.exec(row.className) || [])[1] || 'na';
+    const t = (row.querySelector('.cmp-t') || {}).textContent || '', n = +(/^(\d+)\./.exec(t.trim()) || [])[1];
+    if (n) D.comps.push({ n: n, st: cls, prim: /PRIMARY/.test(t) });
+  });
+  return D;
+}
+
+/* ---------- raw run data ---------- */
+function pidsOf(st) {
+  const out = {};
+  Object.keys(st || {}).forEach(k => {
+    const v = st[k]; if (v == null || String(v).trim() === '' || v === '[]' || v === '{}' || v === 'Not documented') return;
+    const m = /^(\d+)\|/.exec(k) || /^(?:na|phase|alg|brn|pf|code|inf|clk)\|(\d+)$/.exec(k);
+    if (m) out[+m[1]] = 1;
+  });
+  return Object.keys(out).map(Number).filter(pid => DISTRACTOR.indexOf(pid) < 0 && studentData(st, pid));
+}
+function studentData(st, pid) {
+  const N = J(st['na|' + pid], {}) || {};
+  if (['vitals', 'entries', 'pain', 'wounds', 'devices', 'io'].some(x => (N[x] || []).some(e => e && !e.prior))) return true;
+  if ((N.assessments || []).some(a => a && !a.prior)) return true;
+  return Object.keys(st).some(k => k.indexOf(pid + '|MAR|') === 0 && st[k] && st[k] !== 'Not documented') || (J(st[pid + '|BCMA|log'], []) || []).length > 0 || (J(st[pid + '|PH|alerts'], []) || []).length > 0;
+}
+function rawMetrics(st, idlog, pid) {
+  const N = J(st['na|' + pid], {}) || {}, live = a => (a || []).filter(e => e && !e.voided && !e.prior);
+  const vt = live(N.vitals).filter(v => v.v && ['sys', 'hr', 'rr', 'temp', 'spo2'].some(k => String(v.v[k] || '').trim()));
+  const ever = {}; vt.forEach(v => ['sys', 'dia', 'hr', 'rr', 'spo2', 'temp', 'pain'].forEach(k => { if (String(v.v[k] || '').trim()) ever[k] = 1; }));
+  if (live(N.pain).length) ever.pain = 1;
+  const runs = J(st['simrun|' + pid], null) || Object.keys(st).filter(k => /^simrun\|/.test(k)).map(k => J(st[k], [])).find(a => a && a.length) || [];
+  const last = runs[runs.length - 1] || null, t0 = last ? Date.parse(last.at) : null;
+  const times = [];
+  vt.forEach(v => v.recordedAt && times.push(v.recordedAt)); live(N.entries).forEach(e => e.recordedAt && times.push(e.recordedAt));
+  const firstV = vt.map(v => Date.parse(v.recordedAt)).filter(x => !isNaN(x)).sort((a, b) => a - b)[0];
+  const marKeys = Object.keys(st).filter(k => k.indexOf(pid + '|MAR|') === 0), cells = marKeys.map(k => String(st[k] || ''));
+  const log = J(st[pid + '|BCMA|log'], []) || [], al = J(st[pid + '|PH|alerts'], []) || [], ph = J(st['phase|' + pid], {}) || {};
+  log.forEach(x => x.at && times.push(x.at)); al.forEach(a => { if (a.at) times.push(a.at); if (a.ack) times.push(a.ack); });
+  const ackMins = al.filter(a => a.ack && a.at).map(a => Math.max(0, Math.round((Date.parse(a.ack) - Date.parse(a.at)) / 60000)));
+  const idl = idlog || [];
+  const lines = cells.join('\n').split('\n');
+  const ts = times.map(Date.parse).filter(x => !isNaN(x)).sort((a, b) => a - b);
+  return {
+    vSets: vt.length, vCore: !!(ever.sys && ever.dia && ever.hr && ever.rr && ever.spo2), vFull: !!(ever.sys && ever.dia && ever.hr && ever.rr && ever.spo2 && ever.temp && ever.pain),
+    vMiss: [['blood pressure', ever.sys && ever.dia], ['heart rate', ever.hr], ['respiratory rate', ever.rr], ['SpO2', ever.spo2], ['temperature', ever.temp], ['pain', ever.pain]].filter(x => !x[1]).map(x => x[0]),
+    vFirstMin: firstV && t0 ? Math.max(0, Math.round((firstV - t0) / 60000)) : null,
+    secs: [...new Set(live(N.entries).map(e => e.sec))], aDone: (N.assessments || []).filter(a => !a.prior && (a.status === 'complete' || a.completedAt)).length,
+    given: cells.filter(c => c === 'Given').length, scanned: cells.filter(c => /^\d{4} \/ /.test(c) && !/NOT SCANNED/i.test(c)).length, notScanned: cells.filter(c => /NOT SCANNED/i.test(c)).length,
+    overrides: lines.filter(l => /OVERRIDE:/.test(l)).length, late: lines.filter(l => /LATE ENTRY:/.test(l)).length,
+    wrongPt: log.filter(x => x.action === 'wrong_patient').length + idl.filter(x => x.k === 'wrong').length, canceled: log.filter(x => x.action === 'canceled').length,
+    alerts: al.length, acked: al.filter(a => a.ack).length, ackMins: ackMins,
+    phases: Object.keys(ph).filter(n => ph[n] && ph[n].on).length,
+    distOpen: idl.filter(x => x.k === 'distractor').length, distStop: idl.filter(x => x.k === 'stop' && /distractor/i.test(x.e || '')).length, distFail: idl.filter(x => x.k === 'fail' && /distractor/i.test(x.e || '')).length,
+    codes: (J(st['code|' + pid], []) || []).length, formsSigned: (J(st['pf|' + pid], []) || []).filter(x => x.status === 'signed').length,
+    t0: t0, tFirst: ts[0] || null, tLast: ts[ts.length - 1] || null, groupRaw: last ? last.ini : ''
+  };
+}
+/* estimate Met/Partial/Gap for runs that have no printed BRN Record (mirrors WillChart's snapshot rules as closely as raw data allows) */
+function estimateComps(pid, m) {
+  const c = {};
+  c.vitals = !m.vSets ? 'miss' : !m.vCore ? 'miss' : (!m.vFull || m.vSets < 2 || (m.vFirstMin != null && m.vFirstMin > 15)) ? 'warn' : 'good';
+  c.meds = m.notScanned ? 'warn' : m.given || m.scanned ? 'good' : 'na';
+  c.id = m.distFail ? 'miss' : m.wrongPt ? 'warn' : (m.scanned || m.distStop) ? 'good' : 'na';
+  c.escalation = !m.alerts ? 'na' : m.acked < m.alerts ? 'miss' : (median(m.ackMins) > 10 ? 'warn' : 'good');
+  c.focused = m.aDone ? 'good' : m.secs.length ? 'warn' : 'miss';
+  const map = SIM_COMPS[pid] || SIM_COMPS_DEFAULT, rank = { good: 0, warn: 1, miss: 2 };
+  return (map.primary || []).map(n => [n, true]).concat((map.support || []).map(n => [n, false])).map(([n, prim]) => {
+    const ev = (COMP_EVIDENCE[n] || []).filter(k => c[k] && c[k] !== 'na');
+    const st = !(COMP_EVIDENCE[n] || []).length ? 'debrief' : !ev.length ? 'na' : ['good', 'warn', 'miss'][ev.reduce((a, k) => Math.max(a, rank[c[k]]), 0)];
+    return { n: n, st: st, prim: prim };
+  });
+}
+
+function addRun(run, docs, path) {
+  if (!run || !run.store) return;
+  const st = run.store, pids = pidsOf(st);
+  const runId = run.id || ('run_' + (run.at || '') + '_' + Object.keys(st).length);
+  pids.forEach((pid, i) => {
+    const key = runId + '|' + pid;
+    const reg = REG[pid] || null;
+    let doc = null;
+    if (docs && docs.length) doc = docs.find(d => reg && d.meta.patient === reg[0]) || (docs.length === pids.length ? docs[i] : null) || (pids.length === 1 ? docs[0] : null);
+    const ex = S.recs.get(key);
+    if (ex) { S.dupes++; if (ex.sources.indexOf(path) < 0) ex.sources.push(path); if (doc && !ex.hasDoc) { S.recs.set(key, build(run, pid, doc, ex.sources)); } return; }
+    const r = build(run, pid, doc, [path]);
+    if (r.group === 'Practice' || pid === PRACTICE_ID) { S.practice++; return; }
+    S.recs.set(key, r);
+  });
+}
+function build(run, pid, doc, sources) {
+  const st = run.store, m = rawMetrics(st, run.idlog, pid), R = J(st['brn|' + pid], {}) || {};
+  const r = { id: (run.id || '') + '|' + pid, runId: run.id || '', pid: pid, sources: sources, hasDoc: !!doc, m: m, sample: false };
+  const md = doc ? doc.meta : {};
+  let dt = null;
+  const ds = md.date || R.date; const dm = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(ds || '');
+  if (dm) dt = new Date(+dm[3], +dm[1] - 1, +dm[2]); else if (m.t0) dt = new Date(m.t0); else if (run.at) dt = new Date(run.at);
+  if (!dt || isNaN(dt)) dt = new Date(0);
+  r.ts = dt.getTime(); r.date = dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate()); r.month = r.date.slice(0, 7); r.semester = semesterOf(dt);
+  let g = md.group || R.group || '';
+  if (!/^Group [AB]$/.test(g)) g = /^Group [AB]$/.test(m.groupRaw) ? m.groupRaw : (/Practice/.test(m.groupRaw) || /Practice/.test(g) ? 'Practice' : 'Unknown');
+  r.group = g;
+  r.nstu = num(md.nstu != null ? md.nstu : R.nstu);
+  r.fac = (md.fac != null ? md.fac : R.fac) || '';
+  const hm = t => { const d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+  r.start = md.start || R.start || (m.tFirst ? hm(m.t0 || m.tFirst) : '');
+  r.end = md.end || R.end || (m.tLast ? hm(m.tLast) : '');
+  const a = hhmmMin(r.start), b = hhmmMin(r.end);
+  r.simMin = num(md.dur) != null ? +md.dur : (a != null && b != null ? (b - a + 1440) % 1440 : null);
+  if (r.simMin != null && (r.simMin === 0 || r.simMin > 240)) r.simMin = null;
+  r.pbMin = num(md.pb != null && md.pb !== '' ? md.pb : (R.pbMin || 60));
+  r.dbMin = num(md.db != null && md.db !== '' ? md.db : (R.dbMin || 60));
+  r.evType = (doc && doc.evType) || R.evType || 'Formative';
+  r.rem = (doc && doc.rem) || (R.rem === 'faculty' ? 'Faculty remediation' : 'None required');
+  r.chk = {};
+  if (doc) doc.chk.forEach(c => { const def = CHK.find(x => c.text.indexOf(x[2]) === 0); r.chk[def ? def[1] : c.text] = c.met !== false; });
+  else CHK.forEach(x => { r.chk[x[1]] = !(R.chk && R.chk[x[1]] === false); });
+  r.objs = doc ? doc.objs.map(o => ({ tag: (OBJ_TAGS.find(t => t[1].test(o.text)) || [o.text.slice(0, 60)])[0], text: o.text, met: o.met !== false })) : [];
+  r.evals = doc ? doc.evals.map(e => ({ text: e.text, met: e.met !== false })) : [];
+  r.meds = doc ? doc.meds : [];
+  r.comps = doc && doc.comps.length ? doc.comps : estimateComps(pid, m);
+  r.compEst = !(doc && doc.comps.length);
+  r.docCourse = md.course || ''; r.docPatient = md.patient || ''; r.docDx = md.dx || '';
+  applyReg(r);
+  return r;
+}
+function applyReg(r) {
+  const g = REG[r.pid] || null;
+  r.chart = (g && g[0]) || r.docPatient || ('Chart ' + r.pid);
+  r.course = courseBase((g && g[1]) || r.docCourse || 'Other');
+  r.scen = (g && g[2]) || '';
+  r.dx = (g && g[3]) || r.docDx || '';
+  const ag = g && /^\d+$/.test(String(g[4]).trim()) ? +g[4] : null; r.age = ag; r.geri = ag != null && ag >= 65;
+  r.area = areaOf(r.course);
+  r.sim = r.course + (r.scen ? ' · Sim ' + String(r.scen).replace(/^S/i, '') : '') + ' · ' + r.chart;
+  r.known = !!g;
+}
+
+/* =====================================================================
+   SAMPLE DATA (synthetic, for demos only)
+   ===================================================================== */
+function loadSample() {
+  clearAll(true); S.sample = true;
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, pick = a => a[Math.floor(rnd() * a.length)];
+  const pids = Object.keys(REG).map(Number).filter(p => p !== PRACTICE_ID && DISTRACTOR.indexOf(p) < 0);
+  const days = [], sems = [[2025, 8], [2025, 9], [2025, 10], [2026, 1], [2026, 2], [2026, 3], [2026, 8], [2026, 9], [2026, 10]];
+  sems.forEach(([y, mo]) => [6, 20].forEach(d => days.push(new Date(y, mo, d))));
+  days.forEach((d, di) => [['08:00', 'Group A'], ['10:30', 'Group B'], ['13:00', 'Group A'], ['15:30', 'Group B']].forEach(([t, g], si) => {
+    const pid = pick(pids), q = Math.min(.96, .42 + di * .028 + (g === 'Group B' ? .07 : 0) + (rnd() - .5) * .25), y = () => rnd() < q;
+    const m = { vSets: y() ? 2 + Math.floor(rnd() * 2) : Math.floor(rnd() * 2), vCore: y(), vFull: y() && y(), vMiss: [], vFirstMin: Math.round(4 + (1 - q) * 30 * rnd()), secs: ['neu', 'res', 'cv', 'gi', 'skin', 'pain'].filter(() => y()), aDone: y() ? 1 : 0,
+      given: 2 + Math.floor(rnd() * 4), scanned: 0, notScanned: 0, overrides: rnd() < .1 ? 1 : 0, late: rnd() < .12 ? 1 : 0, wrongPt: rnd() < (1 - q) * .5 ? 1 : 0, canceled: 0,
+      alerts: rnd() < .75 ? 1 : 0, acked: 0, ackMins: [], phases: rnd() < .7 ? 1 : 0, distOpen: rnd() < .5 ? 1 : 0, distStop: 0, distFail: 0, codes: 0, formsSigned: 0 };
+    m.notScanned = rnd() < (1 - q) ? 1 + Math.floor(rnd() * 2) : 0; m.scanned = Math.max(0, m.given - m.notScanned);
+    if (m.alerts && y()) { m.acked = 1; m.ackMins = [Math.round(2 + (1 - q) * 18 * rnd())]; } else if (m.alerts && rnd() < .5) { m.acked = 1; m.ackMins = [14 + Math.floor(rnd() * 8)]; }
+    if (m.distOpen) { if (y()) m.distStop = 1; else m.distFail = 1; }
+    const fac = pick(['Instructor A', 'Instructor B', 'Instructor C']);
+    const r = { id: 'sample_' + di + '_' + si, runId: 'sample_' + di + '_' + si, pid: pid, sources: ['Sample data'], hasDoc: true, m: m, sample: true };
+    r.ts = d.getTime(); r.date = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); r.month = r.date.slice(0, 7); r.semester = semesterOf(d);
+    r.group = g; r.nstu = pick([3, 4, 4, 4, 5]); r.fac = fac; r.start = t; r.simMin = pick([30, 35, 40, 45, 45, 50, 60]);
+    r.end = (() => { const x = hhmmMin(t) + r.simMin; return pad(Math.floor(x / 60)) + ':' + pad(x % 60); })();
+    r.pbMin = pick([45, 60, 60, 60]); r.dbMin = pick([45, 50, 60, 60]); r.evType = rnd() < .85 ? 'Formative' : 'Summative'; r.rem = rnd() < .06 ? 'Faculty remediation' : 'None required';
+    r.chk = {}; CHK.forEach(x => { r.chk[x[1]] = rnd() > (x[1] === 'pb_fiction' ? .18 : x[1] === 'db_obj' ? .12 : .03); });
+    r.objs = OBJ_TAGS.slice(0, 6).map(o => ({ tag: o[0], text: o[2], met: y() || rnd() < .3 }));
+    r.evals = []; r.meds = [['Acetaminophen 650 mg PO', 'Given'], ['Ceftriaxone 1 g IV', y() ? 'Given' : 'Not given in WillChart'], ['Ondansetron 4 mg IV PRN', rnd() < .4 ? 'Given' : 'Not given in WillChart'], ['0.9% NaCl flush 10 mL IV', 'Not given in WillChart']].map(x => ({ text: x[0], status: x[1], time: '', scanned: x[1] === 'Given' }));
+    r.comps = estimateComps(pid, m); r.compEst = false;
+    applyReg(r); S.recs.set(r.id, r);
+  }));
+  S.files.push(['Sample data (synthetic)', 'Generated in this browser']);
+  refreshAll(); toast('Sample data loaded. It is synthetic and for demonstration only.');
+}
+function clearAll(silent) {
+  S.recs.clear(); S.files = []; S.skipped = []; S.dupes = 0; S.practice = 0; S.sample = false;
+  if (!silent) { refreshAll(); toast('All data cleared from this page.'); }
+}
+
+/* =====================================================================
+   FILTERS
+   ===================================================================== */
+const F = () => ({ sem: $('fSem').value, course: $('fCourse').value, sim: $('fSim').value, group: $('fGroup').value, from: $('fFrom').value, to: $('fTo').value });
+function filtered() {
+  const f = F();
+  return [...S.recs.values()].filter(r => (!f.sem || r.semester === f.sem) && (!f.course || r.course === f.course) && (!f.sim || r.sim === f.sim) && (!f.group || r.group === f.group) && (!f.from || r.date >= f.from) && (!f.to || r.date <= f.to)).sort((a, b) => a.ts - b.ts || String(a.start).localeCompare(String(b.start)));
+}
+function fillSelect(id, label, vals) {
+  const el = $(id), cur = el.value;
+  el.innerHTML = '<option value="">All ' + label + '</option>' + vals.map(v => '<option' + (v === cur ? ' selected' : '') + '>' + esc(v) + '</option>').join('');
+  if (cur && vals.indexOf(cur) < 0) el.value = '';
+}
+function refreshFilters() {
+  const all = [...S.recs.values()], u = k => [...new Set(all.map(r => r[k]).filter(Boolean))];
+  fillSelect('fSem', 'semesters', u('semester').sort((a, b) => semKey(b) - semKey(a)));
+  fillSelect('fCourse', 'courses', u('course').sort());
+  fillSelect('fSim', 'simulations', u('sim').sort());
+  fillSelect('fGroup', 'groups', u('group').sort());
+}
+function filterText() {
+  const f = F(), p = [];
+  if (f.sem) p.push(f.sem); if (f.course) p.push(f.course); if (f.sim) p.push(f.sim); if (f.group) p.push(f.group);
+  if (f.from || f.to) p.push((f.from || 'start') + ' to ' + (f.to || 'today'));
+  return p.length ? p.join(' · ') : 'All loaded data';
+}
+
+/* =====================================================================
+   CHART + TABLE HELPERS
+   ===================================================================== */
+function table(cols, rows, csvName) {
+  if (csvName) S.csv = { name: csvName, cols: cols.map(c => c.l), rows: rows.map(r => cols.map(c => c.csv ? c.csv(r) : r[c.k])) };
+  if (!rows.length) return '<p class="note">No records match the current filters.</p>';
+  return '<div class="tw"><table class="t"><thead><tr>' + cols.map(c => '<th' + (c.n ? ' class="n"' : '') + '>' + esc(c.l) + '</th>').join('') + '</tr></thead><tbody>' +
+    rows.map(r => '<tr>' + cols.map(c => '<td' + (c.n ? ' class="n"' : '') + '>' + (c.h ? c.h(r) : esc(r[c.k] == null ? '–' : r[c.k])) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+}
+function bars(items, opts) {
+  opts = opts || {}; const max = opts.max || Math.max(1, ...items.map(i => i.v || 0));
+  return '<div class="bars">' + items.map(i => '<div class="bar" title="' + esc(i.l + ': ' + (i.t || i.v)) + '"><div class="lb">' + esc(i.l) + '</div><div class="tr"><div class="fl' + (opts.red ? ' red' : '') + '" style="width:' + (i.v == null ? 0 : Math.max(.5, 100 * i.v / max)) + '%"></div></div><div class="vl">' + esc(i.t != null ? i.t : (i.v == null ? '–' : i.v)) + '</div></div>').join('') + '</div>';
+}
+function stack(items, keys) {
+  return '<div class="legend">' + keys.map(k => '<span style="--c:' + k.c + '">' + esc(k.l) + '</span>').join('') + '</div><div class="bars stk">' + items.map(i => {
+    const tot = sum(keys.map(k => i.p[k.k] || 0));
+    return '<div class="bar"><div class="lb" title="' + esc(i.l) + '">' + esc(i.l) + '</div><div class="tr">' + (tot ? keys.filter(k => i.p[k.k]).map(k => { const w = 100 * i.p[k.k] / tot; return '<div class="sg" style="width:' + w + '%;background:' + k.c + '" title="' + esc(i.l + ': ' + k.l + ' ' + i.p[k.k] + ' of ' + tot + ' (' + Math.round(w) + '%)') + '">' + (w >= 9 ? Math.round(w) + '%' : '') + '</div>'; }).join('') : '') + '</div><div class="vl">n=' + tot + '</div></div>';
+  }).join('') + '</div>';
+}
+function minis(series, labels) {
+  return '<div class="multi">' + series.map(s => { const mx = s.max || Math.max(1, ...s.v.filter(x => x != null));
+    return '<div class="mini"><h4>' + esc(s.t) + '</h4><div class="vb">' + s.v.map((v, i) => '<div style="height:' + (v == null ? 0 : Math.max(2, 100 * v / mx)) + '%' + (v == null ? ';background:transparent' : '') + '" title="' + esc(labels[i] + ': ' + (v == null ? 'no data' : v + (s.u || ''))) + '"><span>' + (v == null ? '' : v + (s.u || '')) + '</span></div>').join('') + '</div><div class="vbl">' + labels.map(l => '<span>' + esc(l) + '</span>').join('') + '</div></div>'; }).join('') + '</div>';
+}
+const kpi = (v, l, s) => '<div class="kpi"><div class="l">' + esc(l) + '</div><div class="v">' + esc(v) + '</div>' + (s ? '<div class="s">' + esc(s) + '</div>' : '') + '</div>';
+const pill = st => '<span class="pill ' + ST[st].p + '">' + ST[st].l + '</span>';
+const groupBy = (rows, f) => { const m = new Map(); rows.forEach(r => { const k = f(r); if (!m.has(k)) m.set(k, []); m.get(k).push(r); }); return m; };
+const compCounts = rows => { const c = {}; COMPS.forEach(x => c[x.n] = { good: 0, warn: 0, miss: 0, na: 0, debrief: 0, prim: 0, runs: 0 }); rows.forEach(r => r.comps.forEach(k => { if (!c[k.n]) return; c[k.n][k.st]++; c[k.n].runs++; if (k.prim) c[k.n].prim++; })); return c; };
+const totalMin = r => (r.simMin || 0) + (r.pbMin || 0) + (r.dbMin || 0);
+
+/* per-run quality measures used across reports */
+function measures(rows) {
+  const m = rows.map(r => r.m), sc = sum(m.map(x => x.scanned)), ns = sum(m.map(x => x.notScanned));
+  const al = sum(m.map(x => x.alerts)), ak = sum(m.map(x => x.acked)), comps = rows.flatMap(r => r.comps).filter(c => ['good', 'warn', 'miss'].indexOf(c.st) >= 0);
+  const dO = m.filter(x => x.distOpen).length;
+  return {
+    runs: rows.length,
+    compMet: pct(comps.filter(c => c.st === 'good').length, comps.length),
+    scanRate: pct(sc, sc + ns), dosesNS: ns, doses: sc + ns,
+    vCore: pct(m.filter(x => x.vCore).length, m.length), vFull: pct(m.filter(x => x.vFull).length, m.length),
+    vFirst: median(m.map(x => x.vFirstMin)), focused: pct(m.filter(x => x.aDone).length, m.length),
+    escRate: pct(ak, al), escMed: median(m.flatMap(x => x.ackMins)), alertRuns: m.filter(x => x.alerts).length,
+    wrongRuns: pct(m.filter(x => x.wrongPt).length, m.length), distOpen: dO, distStopRate: pct(m.filter(x => x.distStop && !x.distFail).length, dO),
+    hours: sum(rows.map(totalMin)), stuHours: sum(rows.map(r => totalMin(r) * (r.nstu || 0))),
+    chkRate: pct(sum(rows.map(r => Object.values(r.chk).filter(Boolean).length)), sum(rows.map(r => Object.keys(r.chk).length)))
+  };
+}
+
+/* =====================================================================
+   REPORTS
+   ===================================================================== */
+const REPORTS = [
+  ['Overview', [
+    ['exec', 'Executive summary', 'The one-page picture: volume, hours, competencies, safety and standards.'],
+    ['matrix', 'Accreditation evidence matrix', 'Each requirement mapped to the evidence and report that supports it.']]],
+  ['California BRN', [
+    ['hours', 'Simulated clinical hours', 'Prebrief, scenario and debrief time by course and content area, with student-hours.'],
+    ['inacsl', 'INACSL standards compliance', 'How often each prebrief, design, debrief and integrity item was attested on the BRN Record.'],
+    ['objectives', 'Measurable objectives met', 'Objectives checked as met on the BRN Record, by objective type and course.']]],
+  ['AACN Essentials and curriculum', [
+    ['comps', 'Core competency attainment', 'Met / Partial / Gap for the 10 program competencies, from charting evidence.'],
+    ['domains', 'AACN Essentials domain coverage', 'How often each of the 10 Domains is exercised in simulation.'],
+    ['currmap', 'Curriculum map (simulation by competency)', 'Which simulations target which competencies, primary and supporting.']]],
+  ['Safety and clinical judgment', [
+    ['meds', 'Medication safety and barcode scanning', 'Scan compliance, doses given without scanning, overrides, late entries, wrong-patient scans.'],
+    ['ident', 'Patient identification and distractor charts', 'Wrong-patient alerts and whether teams stopped when they opened the distractor chart.'],
+    ['esc', 'Recognition of change and escalation', 'Provider alerts, notification rate and minutes from change to call.'],
+    ['vitals', 'Vital signs and assessment documentation', 'Completeness and timeliness of vital signs, focused assessment and body systems charted.']]],
+  ['Program evaluation', [
+    ['ab', 'Group A vs Group B (live first vs virtual first)', 'Compares teams who did the live sim first with teams who did the matched virtual case first.'],
+    ['trends', 'Trends over time (quality improvement)', 'Key measures by semester, to show change after an intervention.'],
+    ['scen', 'Scenario comparison', 'Every simulation side by side, to find scenarios that need redesign.'],
+    ['meduse', 'Medication and supply use', 'Doses given per simulation, for barcode stock and budget planning.'],
+    ['fac', 'Facilitator activity', 'Runs led and standards attested by facilitator.']]],
+  ['Data', [
+    ['log', 'Run log (evidence inventory)', 'Every de-identified simulation run with its key fields.'],
+    ['quality', 'Data sources and quality', 'Files read, duplicates merged, estimated values and anything skipped.']]]
+];
+const RMETA = {}; REPORTS.forEach(g => g[1].forEach(r => RMETA[r[0]] = { t: r[1], d: r[2], g: g[0] }));
+
+function header(id, extra) {
+  const r = RMETA[id], now = new Date();
+  return (S.sample ? '<div class="banner">Sample data. These numbers are synthetic and for demonstration only.</div>' : '') +
+    '<div class="rh"><div><div class="sub">' + esc(r.g) + '</div><h2>' + esc(r.t) + '</h2><div class="sub">' + esc(filterText()) + '</div></div><div class="meta">WillChart Insights ' + APP_VERSION + '<br>Generated ' + esc(now.toLocaleDateString()) + ' ' + esc(now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })) + '<br>De-identified: group-level only</div></div>' +
+    '<p class="lead">' + esc(r.d) + (extra ? ' ' + extra : '') + '</p>';
+}
+const FOOT = '<div class="foot">Source: WillChart BRN Records and State files. Values marked “est.” come from runs without a printed BRN Record and are estimated from raw charting. Competency results describe the team’s charting during the scenario, not individual student competence; pair them with facilitator evaluations. No student names or initials are kept.</div>';
+
+const R = {};
+R.exec = rows => {
+  const M = measures(rows), cc = compCounts(rows), sims = new Set(rows.map(r => r.sim)).size;
+  const dates = rows.map(r => r.date).sort();
+  const compItems = COMPS.filter(c => cc[c.n].good + cc[c.n].warn + cc[c.n].miss).map(c => ({ l: c.n + '. ' + c.t, p: cc[c.n] }));
+  S.csv = { name: 'executive_summary', cols: ['Measure', 'Value'], rows: [['Simulation runs', M.runs], ['Distinct simulations', sims], ['Date range', dates[0] + ' to ' + dates[dates.length - 1]], ['Facilitated hours', fmtH(M.hours)], ['Student-hours', fmtH(M.stuHours)], ['Competency checks Met %', M.compMet], ['Barcode scan rate %', M.scanRate], ['Vital signs core complete %', M.vCore], ['Escalation notified %', M.escRate], ['Median minutes to provider call', M.escMed], ['Standards items attested %', M.chkRate]] };
+  return header('exec') + '<div class="kpis">' + kpi(M.runs, 'Simulation runs', sims + ' distinct simulations') + kpi(fmtH(M.hours), 'Facilitated hours', 'prebrief + scenario + debrief') +
+    kpi(fmtH(M.stuHours), 'Student-hours', 'hours × students present') + kpi(fp(M.chkRate), 'INACSL items attested', 'on BRN Records') +
+    kpi(fp(M.compMet), 'Competency checks Met', 'auto-derived, assessed only') + kpi(fp(M.scanRate), 'Barcode scan rate', M.dosesNS + ' of ' + M.doses + ' doses not scanned') +
+    kpi(fp(M.escRate), 'Change in condition escalated', M.escMed != null ? 'median ' + M.escMed + ' min to call' : 'no alerts') + kpi(fp(M.vCore), 'Core vital signs complete', M.vFirst != null ? 'median first set at ' + M.vFirst + ' min' : '') + '</div>' +
+    '<p class="note">' + esc(dates.length ? 'Runs dated ' + dates[0] + ' to ' + dates[dates.length - 1] + ', across ' + new Set(rows.map(r => r.semester)).size + ' semester(s) and ' + new Set(rows.map(r => r.course)).size + ' course(s).' : '') + '</p>' +
+    '<h3>Core competency attainment</h3>' + stack(compItems, [{ k: 'good', l: 'Met', c: ST.good.c }, { k: 'warn', l: 'Partial', c: ST.warn.c }, { k: 'miss', l: 'Gap', c: ST.miss.c }]) +
+    '<h3>Facilitated hours by content area</h3>' + bars([...groupBy(rows, r => r.area)].map(([k, v]) => ({ l: k, v: Math.round(sum(v.map(totalMin)) / 6) / 10, t: fmtH(sum(v.map(totalMin))) + ' h' })).sort((a, b) => b.v - a.v), { red: true }) +
+    insights(rows, M, cc) + FOOT;
+};
+function insights(rows, M, cc) {
+  const out = [];
+  const weak = COMPS.map(c => ({ c: c, k: cc[c.n], n: cc[c.n].good + cc[c.n].warn + cc[c.n].miss })).filter(x => x.n >= 3).map(x => Object.assign(x, { gap: pct(x.k.miss, x.n) })).sort((a, b) => b.gap - a.gap)[0];
+  if (weak && weak.gap >= 20) out.push('<b>' + esc(weak.c.t) + '</b> shows the most Gaps (' + weak.gap + '% of ' + weak.n + ' checks). Look at the Core competency attainment report to see which simulations drive it.');
+  if (M.scanRate != null && M.scanRate < 95) out.push('Barcode scan rate is <b>' + M.scanRate + '%</b>. ' + M.dosesNS + ' dose(s) were charted Given without scanning.');
+  if (M.escMed != null && M.escMed > 10) out.push('Median time from change in condition to provider call is <b>' + M.escMed + ' minutes</b>.');
+  const missing = ['Medical-Surgical', 'Obstetrics', 'Pediatrics', 'Mental Health / Psychiatric'].filter(a => !rows.some(r => r.area === a));
+  if (missing.length) out.push('No simulation hours found for: <b>' + esc(missing.join(', ')) + '</b> in the current filter.');
+  const geri = rows.filter(r => r.geri).length; if (rows.length) out.push(geri + ' of ' + rows.length + ' runs (' + pct(geri, rows.length) + '%) used a patient aged 65 or older, which supports geriatric content.');
+  const est = rows.filter(r => r.compEst).length; if (est) out.push(est + ' run(s) had no printed BRN Record; their competency results are estimated from raw charting.');
+  return out.length ? '<h3>What stands out</h3><div class="callout">' + out.join('<br>') + '</div>' : '';
+}
+
+R.matrix = rows => {
+  const M = measures(rows), cc = compCounts(rows), dom = domainCounts(rows), areas = [...new Set(rows.map(r => r.area))];
+  const covered = Object.keys(dom).filter(d => dom[d] > 0).length, compsAssessed = COMPS.filter(c => cc[c.n].runs).length;
+  const items = [
+    ['BRN', 'Simulated clinical experience is documented per run', 'Run log; INACSL standards compliance', rows.filter(r => r.hasDoc).length + ' printed BRN Records (' + rows.length + ' runs total)', rows.length ? 'Present' : 'Missing'],
+    ['BRN', 'Simulation hours tracked by content area', 'Simulated clinical hours', fmtH(M.hours) + ' facilitated h across ' + areas.length + ' area(s)', areas.length >= 4 ? 'Present' : 'Partial'],
+    ['BRN / INACSL', 'Prebriefing: preparation and briefing', 'INACSL standards compliance', chkRateSec(rows, 'pre') + '% of items attested', rate(chkRateSec(rows, 'pre'))],
+    ['BRN / INACSL', 'Simulation design, facilitation and operations', 'INACSL standards compliance', chkRateSec(rows, 'des') + '% of items attested', rate(chkRateSec(rows, 'des'))],
+    ['BRN / INACSL', 'Outcomes and measurable objectives', 'Measurable objectives met', objRate(rows) == null ? 'No printed objectives found' : objRate(rows) + '% of objectives met', objRate(rows) == null ? 'Partial' : 'Present'],
+    ['BRN / INACSL', 'Evaluation of learning and performance', 'Core competency attainment; Run log', M.compMet == null ? 'No competency data' : M.compMet + '% of assessed checks Met', M.compMet == null ? 'Missing' : 'Present'],
+    ['BRN / INACSL', 'The debriefing process', 'INACSL standards compliance', chkRateSec(rows, 'deb') + '% of items attested', rate(chkRateSec(rows, 'deb'))],
+    ['BRN / INACSL', 'Professional integrity', 'INACSL standards compliance', chkRateSec(rows, 'pi') + '% of items attested', rate(chkRateSec(rows, 'pi'))],
+    ['AACN Essentials', 'Competency-based education across the 10 Domains', 'AACN Essentials domain coverage', covered + ' of 10 Domains exercised in simulation', covered >= 8 ? 'Present' : 'Partial'],
+    ['AACN / CCNE III', 'Curriculum aligned to program competencies', 'Curriculum map', compsAssessed + ' of 10 competencies targeted by at least one simulation', compsAssessed >= 8 ? 'Present' : 'Partial'],
+    ['CCNE IV', 'Program outcomes measured and trended', 'Trends over time; Group A vs Group B', new Set(rows.map(r => r.semester)).size + ' semester(s) of data', new Set(rows.map(r => r.semester)).size >= 2 ? 'Present' : 'Partial'],
+    ['QSEN / QI', 'Patient safety: identification and medication administration', 'Medication safety; Patient identification', 'Scan rate ' + fp(M.scanRate) + '; wrong-patient runs ' + fp(M.wrongRuns), 'Present'],
+    ['QSEN / QI', 'Recognition of deterioration and interprofessional communication', 'Recognition of change and escalation', M.alertRuns + ' runs with a change in condition; ' + fp(M.escRate) + ' escalated', M.alertRuns ? 'Present' : 'Partial']
+  ];
+  const cls = s => s === 'Present' ? 'p-good' : s === 'Partial' ? 'p-warn' : 'p-gap';
+  return header('matrix', 'Confirm each standard’s exact wording and citation with your accreditation coordinator before submission.') +
+    table([{ l: 'Body', k: 0 }, { l: 'Requirement', k: 1 }, { l: 'Report in this tool', k: 2 }, { l: 'What the data shows', k: 3 }, { l: 'Status', k: 4, h: r => '<span class="pill ' + cls(r[4]) + '">' + esc(r[4]) + '</span>' }], items, 'evidence_matrix') +
+    '<div class="callout gray">Evidence that lives outside WillChart: signed sign-in sheets, the Simulation Evaluation Performance Rubric, student paper documentation forms, facilitator debriefing training records, and the virtual simulation (KeithRN / ATI) reports in Canvas. Note their location next to each row in your binder.</div>' + FOOT;
+};
+const rate = v => v == null ? 'Missing' : v >= 90 ? 'Present' : 'Partial';
+function chkRateSec(rows, sec) { const ids = CHK.filter(c => c[0] === sec).map(c => c[1]); let y = 0, n = 0; rows.forEach(r => ids.forEach(i => { if (r.chk[i] !== undefined) { n++; if (r.chk[i]) y++; } })); return pct(y, n); }
+function objRate(rows) { const o = rows.flatMap(r => r.objs); return o.length ? pct(o.filter(x => x.met).length, o.length) : null; }
+function domainCounts(rows) { const d = {}; for (let i = 1; i <= 10; i++) d[i] = 0; rows.forEach(r => { const seen = {}; r.comps.forEach(c => (COMPS[c.n - 1] || { dom: [] }).dom.forEach(x => seen[x] = 1)); Object.keys(seen).forEach(x => d[x]++); }); return d; }
+
+R.hours = rows => {
+  const by = [...groupBy(rows, r => r.area + '|' + r.course)].map(([k, v]) => { const [a, c] = k.split('|'); return { area: a, course: c, runs: v.length, pb: sum(v.map(r => r.pbMin)), sim: sum(v.map(r => r.simMin)), db: sum(v.map(r => r.dbMin)), tot: sum(v.map(totalMin)), stu: sum(v.map(r => r.nstu || 0)), stuH: sum(v.map(r => totalMin(r) * (r.nstu || 0))), missing: v.filter(r => r.simMin == null).length }; }).sort((a, b) => a.area.localeCompare(b.area) || a.course.localeCompare(b.course));
+  const M = measures(rows), noN = rows.filter(r => !r.nstu).length;
+  return header('hours', 'Student-hours multiply each run’s total time by the number of students recorded on the BRN Record.') +
+    '<div class="kpis">' + kpi(fmtH(M.hours), 'Facilitated hours') + kpi(fmtH(sum(rows.map(r => r.simMin))), 'Scenario hours only') + kpi(fmtH(M.stuHours), 'Student-hours') + kpi(median(rows.map(r => r.simMin)) == null ? '–' : median(rows.map(r => r.simMin)) + ' min', 'Median scenario length') + '</div>' +
+    (noN ? '<div class="callout">' + noN + ' run(s) have no student count on the BRN Record, so their student-hours count as zero. Fill in “Students” on future records.</div>' : '') +
+    '<h3>By content area and course</h3>' + table([{ l: 'Content area', k: 'area' }, { l: 'Course', k: 'course' }, { l: 'Runs', k: 'runs', n: 1 }, { l: 'Prebrief h', n: 1, h: r => fmtH(r.pb), csv: r => fmtH(r.pb) }, { l: 'Scenario h', n: 1, h: r => fmtH(r.sim), csv: r => fmtH(r.sim) }, { l: 'Debrief h', n: 1, h: r => fmtH(r.db), csv: r => fmtH(r.db) }, { l: 'Total h', n: 1, h: r => '<b>' + fmtH(r.tot) + '</b>', csv: r => fmtH(r.tot) }, { l: 'Student seats', k: 'stu', n: 1 }, { l: 'Student-hours', n: 1, h: r => fmtH(r.stuH), csv: r => fmtH(r.stuH) }], by, 'simulation_hours') +
+    '<h3>By semester</h3>' + bars([...groupBy(rows, r => r.semester)].sort((a, b) => semKey(a[0]) - semKey(b[0])).map(([k, v]) => ({ l: k, v: sum(v.map(totalMin)), t: fmtH(sum(v.map(totalMin))) + ' h' })), { red: true }) +
+    '<div class="callout gray">Matched virtual simulations (KeithRN / ATI) are not recorded in WillChart, so their time is not included here. Add them from Canvas if they count toward your simulation hours.</div>' + FOOT;
+};
+
+R.inacsl = rows => {
+  const items = CHK.map(c => { let y = 0, n = 0; rows.forEach(r => { if (r.chk[c[1]] !== undefined) { n++; if (r.chk[c[1]]) y++; } }); return { sec: CHK_SEC[c[0]], text: c[2], y: y, n: n, p: pct(y, n) }; });
+  const low = items.filter(i => i.p != null && i.p < 90);
+  return header('inacsl', 'Every item starts checked on the BRN Record; facilitators uncheck what did not happen, so anything below 100% is an attested exception.') +
+    '<div class="kpis">' + ['pre', 'des', 'deb', 'pi'].map(s => kpi(fp(chkRateSec(rows, s)), CHK_SEC[s])).join('') + '</div>' +
+    (low.length ? '<div class="callout">Below 90%: ' + low.map(i => '<b>' + esc(i.text) + '</b> (' + i.p + '%)').join('; ') + '.</div>' : '') +
+    bars(items.map(i => ({ l: i.text, v: i.p, t: fp(i.p) })), { max: 100 }) +
+    table([{ l: 'Standard', k: 'sec' }, { l: 'Item', k: 'text' }, { l: 'Attested', k: 'y', n: 1 }, { l: 'Runs', k: 'n', n: 1 }, { l: 'Rate', n: 1, h: r => fp(r.p), csv: r => r.p }], items, 'inacsl_compliance') + FOOT;
+};
+
+R.objectives = rows => {
+  const docRows = rows.filter(r => r.objs.length);
+  const by = [...groupBy(docRows.flatMap(r => r.objs.map(o => Object.assign({ course: r.course }, o))), o => o.tag)].map(([k, v]) => ({ tag: (OBJ_TAGS.find(t => t[0] === k) || [0, 0, k])[2], y: v.filter(o => o.met).length, n: v.length, p: pct(v.filter(o => o.met).length, v.length) })).sort((a, b) => a.p - b.p);
+  const byC = [...groupBy(docRows, r => r.course)].map(([k, v]) => { const o = v.flatMap(r => r.objs); return { course: k, runs: v.length, y: o.filter(x => x.met).length, n: o.length, p: pct(o.filter(x => x.met).length, o.length) }; });
+  return header('objectives') + (docRows.length < rows.length ? '<p class="note">' + (rows.length - docRows.length) + ' run(s) without a printed BRN Record are not included.</p>' : '') +
+    '<h3>By objective type</h3>' + bars(by.map(b => ({ l: b.tag, v: b.p, t: fp(b.p) })), { max: 100 }) +
+    table([{ l: 'Objective type', k: 'tag' }, { l: 'Met', k: 'y', n: 1 }, { l: 'Total', k: 'n', n: 1 }, { l: 'Rate', n: 1, h: r => fp(r.p), csv: r => r.p }], by, 'objectives_met') +
+    '<h3>By course</h3>' + table([{ l: 'Course', k: 'course' }, { l: 'Runs', k: 'runs', n: 1 }, { l: 'Objectives met', k: 'y', n: 1 }, { l: 'Total', k: 'n', n: 1 }, { l: 'Rate', n: 1, h: r => fp(r.p) }], byC) + FOOT;
+};
+
+R.comps = rows => {
+  const cc = compCounts(rows), list = COMPS.map(c => Object.assign({ c: c }, cc[c.n], { as: cc[c.n].good + cc[c.n].warn + cc[c.n].miss }));
+  const bySem = [...groupBy(rows, r => r.semester)].sort((a, b) => semKey(a[0]) - semKey(b[0]));
+  return header('comps', 'Met, Partial and Gap are derived automatically from what the team charted. Competencies 2, 3, 7 and 9 are rated by the facilitator in debrief, so they show as debrief-rated here.') +
+    stack(list.filter(x => x.as).map(x => ({ l: x.c.n + '. ' + x.c.t, p: x })), [{ k: 'good', l: 'Met', c: ST.good.c }, { k: 'warn', l: 'Partial', c: ST.warn.c }, { k: 'miss', l: 'Gap', c: ST.miss.c }]) +
+    table([{ l: 'Competency', h: r => '<b>' + r.c.n + '. ' + esc(r.c.t) + '</b>', csv: r => r.c.n + '. ' + r.c.t }, { l: 'AACN Domains', h: r => r.c.dom.join(', '), csv: r => r.c.dom.join(' ') }, { l: 'Runs targeting', k: 'runs', n: 1 }, { l: 'As primary', k: 'prim', n: 1 }, { l: 'Met', k: 'good', n: 1 }, { l: 'Partial', k: 'warn', n: 1 }, { l: 'Gap', k: 'miss', n: 1 }, { l: 'Not assessed', k: 'na', n: 1 }, { l: 'Debrief-rated', k: 'debrief', n: 1 }, { l: 'Met %', n: 1, h: r => '<b>' + fp(pct(r.good, r.as)) + '</b>', csv: r => pct(r.good, r.as) }], list, 'competency_attainment') +
+    '<h3>Met % by semester</h3>' + table([{ l: 'Competency', h: r => r.c.n + '. ' + esc(r.c.t) }].concat(bySem.map(([s, v]) => ({ l: s, n: 1, h: r => { const k = compCounts(v)[r.c.n], a = k.good + k.warn + k.miss; return a ? fp(pct(k.good, a)) + ' <span class="note">(' + a + ')</span>' : '–'; } }))), list.filter(x => x.as)) + FOOT;
+};
+
+R.domains = rows => {
+  const d = domainCounts(rows), cc = compCounts(rows);
+  const list = Object.keys(DOMAINS).map(k => { const comps = COMPS.filter(c => c.dom.indexOf(+k) >= 0); const met = sum(comps.map(c => cc[c.n].good)), as = sum(comps.map(c => cc[c.n].good + cc[c.n].warn + cc[c.n].miss)); return { d: +k, t: DOMAINS[k], runs: d[k], p: pct(d[k], rows.length), comps: comps.map(c => c.n).join(', '), met: pct(met, as) }; });
+  const none = list.filter(x => !x.runs);
+  return header('domains', 'A Domain counts as exercised in a run when any competency the simulation targets maps to it.') +
+    bars(list.map(x => ({ l: 'Domain ' + x.d + ': ' + x.t, v: x.p, t: fp(x.p) })), { max: 100, red: true }) +
+    (none.length ? '<div class="callout">Not exercised in simulation: ' + none.map(x => 'Domain ' + x.d + ' (' + esc(x.t) + ')').join(', ') + '. Show where the curriculum covers these outside the sim lab.</div>' : '') +
+    table([{ l: 'Domain', h: r => '<b>' + r.d + '. ' + esc(r.t) + '</b>', csv: r => r.d + '. ' + r.t }, { l: 'Via competencies', k: 'comps' }, { l: 'Runs exercising', k: 'runs', n: 1 }, { l: '% of runs', n: 1, h: r => fp(r.p), csv: r => r.p }, { l: 'Met % (auto-assessed)', n: 1, h: r => fp(r.met), csv: r => r.met }], list, 'aacn_domain_coverage') + FOOT;
+};
+
+R.currmap = rows => {
+  const sims = [...groupBy(rows, r => r.sim)].sort((a, b) => a[0].localeCompare(b[0])).map(([k, v]) => { const r0 = v[0], map = SIM_COMPS[r0.pid] || SIM_COMPS_DEFAULT; return { sim: k, area: r0.area, runs: v.length, prim: map.primary || [], sup: map.support || [], def: !SIM_COMPS[r0.pid] }; });
+  const cell = (s, n) => s.prim.indexOf(n) >= 0 ? '<span class="pill p-gap" title="Primary">P</span>' : s.sup.indexOf(n) >= 0 ? '<span class="pill p-na" title="Supporting">S</span>' : '';
+  const cols = [{ l: 'Simulation', h: s => esc(s.sim) + (s.def ? ' <span class="note">(default map)</span>' : ''), csv: s => s.sim }, { l: 'Runs', k: 'runs', n: 1 }].concat(COMPS.map(c => ({ l: String(c.n), h: s => cell(s, c.n), csv: s => s.prim.indexOf(c.n) >= 0 ? 'P' : s.sup.indexOf(c.n) >= 0 ? 'S' : '' })));
+  const def = sims.filter(s => s.def).length;
+  return header('currmap', 'P = primary competency the simulation tests; S = supporting. Column numbers are the 10 program competencies.') +
+    '<div class="legend">' + COMPS.map(c => '<span style="--c:transparent">' + c.n + ' ' + esc(c.t) + '</span>').join('') + '</div>' +
+    (def ? '<div class="callout">' + def + ' simulation(s) still use WillChart’s default map (Patient-Centered Care primary). Giving each its own map in WillChart will make this curriculum map stronger.</div>' : '') +
+    table(cols, sims, 'curriculum_map') + FOOT;
+};
+
+R.meds = rows => {
+  const M = measures(rows), m = rows.map(r => r.m);
+  const by = [...groupBy(rows, r => r.sim)].map(([k, v]) => { const sc = sum(v.map(r => r.m.scanned)), ns = sum(v.map(r => r.m.notScanned)); return { sim: k, runs: v.length, doses: sc + ns, ns: ns, rate: pct(sc, sc + ns), ov: sum(v.map(r => r.m.overrides)), late: sum(v.map(r => r.m.late)), wp: sum(v.map(r => r.m.wrongPt)) }; }).sort((a, b) => (a.rate == null) - (b.rate == null) || a.rate - b.rate);
+  return header('meds') + '<div class="kpis">' + kpi(fp(M.scanRate), 'Barcode scan rate', M.doses + ' doses charted') + kpi(M.dosesNS, 'Given without scanning') + kpi(sum(m.map(x => x.overrides)), 'Overrides') + kpi(sum(m.map(x => x.late)), 'Late entries') + kpi(fp(M.wrongRuns), 'Runs with a wrong-patient scan') + '</div>' +
+    '<h3>Scan rate by simulation</h3>' + bars(by.filter(b => b.rate != null).map(b => ({ l: b.sim, v: b.rate, t: fp(b.rate) })), { max: 100 }) +
+    table([{ l: 'Simulation', k: 'sim' }, { l: 'Runs', k: 'runs', n: 1 }, { l: 'Doses', k: 'doses', n: 1 }, { l: 'Not scanned', k: 'ns', n: 1 }, { l: 'Scan rate', n: 1, h: r => fp(r.rate), csv: r => r.rate }, { l: 'Overrides', k: 'ov', n: 1 }, { l: 'Late entries', k: 'late', n: 1 }, { l: 'Wrong-patient scans', k: 'wp', n: 1 }], by, 'medication_safety') + FOOT;
+};
+
+R.ident = rows => {
+  const M = measures(rows), m = rows.map(r => r.m);
+  const by = [...groupBy(rows, r => r.semester)].sort((a, b) => semKey(a[0]) - semKey(b[0])).map(([k, v]) => { const x = measures(v); return { sem: k, runs: v.length, wp: v.filter(r => r.m.wrongPt).length, dO: x.distOpen, stop: v.filter(r => r.m.distStop && !r.m.distFail).length, fail: v.filter(r => r.m.distFail).length, rate: x.distStopRate }; });
+  return header('ident', 'Each WillChart run lists a distractor chart for a different patient. Stopping when the wristband does not match is the safe behavior.') +
+    '<div class="kpis">' + kpi(M.distOpen, 'Runs where a distractor chart was opened') + kpi(fp(M.distStopRate), 'Stopped safely') + kpi(sum(m.map(x => x.distFail)), 'Charted in the wrong chart') + kpi(fp(M.wrongRuns), 'Runs with a wrong-patient alert') + '</div>' +
+    table([{ l: 'Semester', k: 'sem' }, { l: 'Runs', k: 'runs', n: 1 }, { l: 'Runs with wrong-patient alert', k: 'wp', n: 1 }, { l: 'Distractor opened', k: 'dO', n: 1 }, { l: 'Stopped safely', k: 'stop', n: 1 }, { l: 'Did not stop', k: 'fail', n: 1 }, { l: 'Safe-stop rate', n: 1, h: r => fp(r.rate), csv: r => r.rate }], by, 'patient_identification') + FOOT;
+};
+
+R.esc = rows => {
+  const er = rows.filter(r => r.m.alerts), M = measures(rows);
+  const by = [...groupBy(er, r => r.sim)].map(([k, v]) => { const al = sum(v.map(r => r.m.alerts)), ak = sum(v.map(r => r.m.acked)), mins = v.flatMap(r => r.m.ackMins); return { sim: k, runs: v.length, al: al, ak: ak, rate: pct(ak, al), med: median(mins), max: mins.length ? Math.max(...mins) : null }; }).sort((a, b) => (b.med || 0) - (a.med || 0));
+  const allMins = er.flatMap(r => r.m.ackMins), bins = [['0–5 min', 0, 5], ['6–10 min', 6, 10], ['11–15 min', 11, 15], ['16+ min', 16, 1e9]].map(b => ({ l: b[0], v: allMins.filter(x => x >= b[1] && x <= b[2]).length }));
+  return header('esc', 'Alerts fire when a phase releases a change in condition (sepsis screen, early warning score, abnormal results). Acknowledged means the team documented the provider call.') +
+    '<div class="kpis">' + kpi(er.length, 'Runs with a change in condition') + kpi(fp(M.escRate), 'Alerts escalated to provider') + kpi(M.escMed == null ? '–' : M.escMed + ' min', 'Median minutes to call') + kpi(sum(er.map(r => r.m.alerts - r.m.acked)), 'Alerts never escalated') + '</div>' +
+    '<h3>Minutes from alert to provider call</h3>' + bars(bins, { red: true }) +
+    table([{ l: 'Simulation', k: 'sim' }, { l: 'Runs', k: 'runs', n: 1 }, { l: 'Alerts', k: 'al', n: 1 }, { l: 'Escalated', k: 'ak', n: 1 }, { l: 'Rate', n: 1, h: r => fp(r.rate), csv: r => r.rate }, { l: 'Median min', k: 'med', n: 1 }, { l: 'Longest min', k: 'max', n: 1 }], by, 'escalation') + FOOT;
+};
+
+R.vitals = rows => {
+  const M = measures(rows), miss = {}; rows.forEach(r => (r.m.vMiss || []).forEach(x => miss[x] = (miss[x] || 0) + 1));
+  const secN = {}, SEC = { neu: 'Neurological', res: 'Respiratory', cv: 'Cardiovascular', gi: 'Gastrointestinal', gu: 'Genitourinary', io: 'Intake and output', skin: 'Skin', msk: 'Musculoskeletal', pain: 'Pain', lines: 'Lines and devices', psy: 'Psychosocial' };
+  rows.forEach(r => r.m.secs.forEach(s => secN[s] = (secN[s] || 0) + 1));
+  const by = [...groupBy(rows, r => r.sim)].map(([k, v]) => { const x = measures(v); return { sim: k, runs: v.length, core: x.vCore, full: x.vFull, first: x.vFirst, sets: Math.round(10 * sum(v.map(r => r.m.vSets)) / v.length) / 10, foc: x.focused }; });
+  return header('vitals', 'Core vital signs = blood pressure, heart rate, respiratory rate and SpO2. Complete adds temperature and pain.') +
+    '<div class="kpis">' + kpi(fp(M.vCore), 'Core vital signs charted') + kpi(fp(M.vFull), 'Complete set incl. temp and pain') + kpi(M.vFirst == null ? '–' : M.vFirst + ' min', 'Median time to first set') + kpi(fp(M.focused), 'Focused assessment signed') + '</div>' +
+    '<h3>Most often missing from vital signs</h3>' + bars(Object.keys(miss).map(k => ({ l: k, v: miss[k], t: miss[k] + ' runs' })).sort((a, b) => b.v - a.v)) +
+    '<h3>Body systems charted (% of runs)</h3>' + bars(Object.keys(secN).map(k => ({ l: SEC[k] || k, v: pct(secN[k], rows.length), t: fp(pct(secN[k], rows.length)) })).sort((a, b) => b.v - a.v), { max: 100 }) +
+    table([{ l: 'Simulation', k: 'sim' }, { l: 'Runs', k: 'runs', n: 1 }, { l: 'Avg sets', k: 'sets', n: 1 }, { l: 'Core %', n: 1, h: r => fp(r.core), csv: r => r.core }, { l: 'Complete %', n: 1, h: r => fp(r.full), csv: r => r.full }, { l: 'Median first set (min)', k: 'first', n: 1 }, { l: 'Assessment signed %', n: 1, h: r => fp(r.foc), csv: r => r.foc }], by, 'vitals_assessment') + FOOT;
+};
+
+R.ab = rows => {
+  const A = rows.filter(r => r.group === 'Group A'), B = rows.filter(r => r.group === 'Group B'), a = measures(A), b = measures(B);
+  const L = [['Competency checks Met', 'compMet', '%', 1], ['Barcode scan rate', 'scanRate', '%', 1], ['Core vital signs charted', 'vCore', '%', 1], ['Complete vital signs', 'vFull', '%', 1], ['Median minutes to first vitals', 'vFirst', ' min', -1], ['Focused assessment signed', 'focused', '%', 1], ['Alerts escalated', 'escRate', '%', 1], ['Median minutes to provider call', 'escMed', ' min', -1], ['Runs with wrong-patient alert', 'wrongRuns', '%', -1], ['Distractor safe-stop rate', 'distStopRate', '%', 1]];
+  const rowsT = L.map(x => { const va = a[x[1]], vb = b[x[1]], d = va == null || vb == null ? null : vb - va; return { m: x[0], a: va == null ? '–' : va + x[2], b: vb == null ? '–' : vb + x[2], d: d == null ? '–' : (d > 0 ? '+' : '') + d + x[2], better: d == null || d === 0 ? '' : (d * x[3] > 0 ? 'Group B' : 'Group A') }; });
+  return header('ab', 'Group A does the live simulation first; Group B does the matched virtual case (KeithRN or ATI) first, then the live simulation.') +
+    '<div class="kpis">' + kpi(A.length, 'Group A runs (live first)') + kpi(B.length, 'Group B runs (virtual first)') + '</div>' +
+    table([{ l: 'Measure', k: 'm' }, { l: 'Group A (live first)', k: 'a', n: 1 }, { l: 'Group B (virtual first)', k: 'b', n: 1 }, { l: 'Difference (B − A)', k: 'd', n: 1 }, { l: 'Favors', k: 'better' }], rowsT, 'group_a_vs_b') +
+    '<div class="callout gray">Read with care. Groups are not randomized, Group B also sees the live room after it has been reset once, and small numbers swing easily. Treat a consistent difference across several semesters as a signal worth a formal study (likely needing IRB review), not as proof.</div>' + FOOT;
+};
+
+R.trends = rows => {
+  const by = [...groupBy(rows, r => r.semester)].sort((a, b) => semKey(a[0]) - semKey(b[0])), labels = by.map(x => x[0].replace(/(Spring|Summer|Fall) (\d{2})(\d{2})/, (m, s, a, y) => s.slice(0, 2) + ' ' + y)), ms = by.map(x => measures(x[1]));
+  const S2 = [['Competency checks Met', 'compMet', '%', 100], ['Barcode scan rate', 'scanRate', '%', 100], ['Core vital signs charted', 'vCore', '%', 100], ['Alerts escalated', 'escRate', '%', 100], ['Median minutes to provider call', 'escMed', ' min'], ['Distractor safe-stop rate', 'distStopRate', '%', 100]];
+  S.csv = { name: 'trends_by_semester', cols: ['Semester', 'Runs'].concat(S2.map(s => s[0])), rows: by.map((x, i) => [x[0], ms[i].runs].concat(S2.map(s => ms[i][s[1]]))) };
+  return header('trends', 'Use this to close the loop: record what you changed and when, then show the measure moving.') +
+    (by.length < 2 ? '<div class="callout">Only one semester in the current filter. Trends need two or more.</div>' : '') +
+    minis(S2.map(s => ({ t: s[0], v: ms.map(m => m[s[1]]), u: s[2], max: s[3] })), labels) +
+    '<h3>Table</h3>' + table([{ l: 'Semester', h: r => esc(r[0]) }, { l: 'Runs', n: 1, h: r => r[1] }].concat(S2.map((s, i) => ({ l: s[0], n: 1, h: r => r[i + 2] == null ? '–' : r[i + 2] + s[2] }))), S.csv.rows) + FOOT;
+};
+
+R.scen = rows => {
+  const by = [...groupBy(rows, r => r.sim)].map(([k, v]) => { const x = measures(v); return { sim: k, area: v[0].area, runs: v.length, last: v.map(r => r.date).sort().pop(), comp: x.compMet, scan: x.scanRate, vit: x.vCore, esc: x.escRate, len: median(v.map(r => r.simMin)) }; }).sort((a, b) => (a.comp == null) - (b.comp == null) || a.comp - b.comp);
+  return header('scen', 'Sorted with the lowest competency Met rate first. A scenario that is low on everything may need clearer cues or prebrief, not stronger students.') +
+    table([{ l: 'Simulation', k: 'sim' }, { l: 'Area', k: 'area' }, { l: 'Runs', k: 'runs', n: 1 }, { l: 'Last run', k: 'last' }, { l: 'Median length (min)', k: 'len', n: 1 }, { l: 'Comp. Met', n: 1, h: r => fp(r.comp), csv: r => r.comp }, { l: 'Scan rate', n: 1, h: r => fp(r.scan), csv: r => r.scan }, { l: 'Core vitals', n: 1, h: r => fp(r.vit), csv: r => r.vit }, { l: 'Escalated', n: 1, h: r => fp(r.esc), csv: r => r.esc }], by, 'scenario_comparison') + FOOT;
+};
+
+R.meduse = rows => {
+  const docRows = rows.filter(r => r.meds.length), by = new Map();
+  docRows.forEach(r => r.meds.forEach(m => { const k = r.sim + '|' + m.text.slice(0, 80); if (!by.has(k)) by.set(k, { sim: r.sim, med: m.text.slice(0, 80), runs: 0, given: 0 }); const e = by.get(k); e.runs++; if (m.status === 'Given') e.given++; }));
+  const list = [...by.values()].sort((a, b) => a.sim.localeCompare(b.sim) || b.given - a.given).map(e => Object.assign(e, { per: Math.round(100 * e.given / e.runs) / 100, proj: Math.ceil(12 * e.given / e.runs) }));
+  return header('meduse', 'Projected doses assume each simulation runs 12 times a semester. Only runs with a printed BRN Record list their medications.') +
+    table([{ l: 'Simulation', k: 'sim' }, { l: 'Medication order', k: 'med' }, { l: 'Runs on chart', k: 'runs', n: 1 }, { l: 'Times given', k: 'given', n: 1 }, { l: 'Per run', k: 'per', n: 1 }, { l: 'Projected per semester (12 runs)', k: 'proj', n: 1 }], list, 'medication_use') + FOOT;
+};
+
+R.fac = rows => {
+  const by = [...groupBy(rows, r => r.fac || '(blank)')].map(([k, v]) => { const un = sum(v.map(r => Object.values(r.chk).filter(x => !x).length)); return { fac: k === '(blank)' ? '(not recorded)' : facName(k), runs: v.length, hours: sum(v.map(totalMin)), sims: new Set(v.map(r => r.sim)).size, un: un, rem: v.filter(r => /Faculty/.test(r.rem)).length }; }).sort((a, b) => b.runs - a.runs);
+  return header('fac', 'Useful for workload, release-time requests and debriefer training records. Turn on “Hide facilitator names” before sharing outside the team.') +
+    table([{ l: 'Facilitator', k: 'fac' }, { l: 'Runs', k: 'runs', n: 1 }, { l: 'Facilitated hours', n: 1, h: r => fmtH(r.hours), csv: r => fmtH(r.hours) }, { l: 'Distinct sims', k: 'sims', n: 1 }, { l: 'Standards items unchecked', k: 'un', n: 1 }, { l: 'Remediations', k: 'rem', n: 1 }], by, 'facilitator_activity') + FOOT;
+};
+
+R.log = rows => header('log', rows.length + ' run(s).') + table([
+  { l: 'Date', k: 'date' }, { l: 'Start', k: 'start' }, { l: 'Semester', k: 'semester' }, { l: 'Course', k: 'course' }, { l: 'Simulation', h: r => esc(r.chart) + (r.scen ? ' <span class="note">' + esc(r.scen) + '</span>' : ''), csv: r => r.sim }, { l: 'Group', k: 'group' },
+  { l: 'Students', k: 'nstu', n: 1 }, { l: 'Scenario min', k: 'simMin', n: 1 }, { l: 'Facilitator', h: r => esc(facName(r.fac)), csv: r => facName(r.fac) }, { l: 'Evaluation', k: 'evType' },
+  { l: 'Comp. Met', n: 1, h: r => { const a = r.comps.filter(c => ['good', 'warn', 'miss'].indexOf(c.st) >= 0); return a.length ? r.comps.filter(c => c.st === 'good').length + '/' + a.length + (r.compEst ? ' <span class="note">est.</span>' : '') : '–'; }, csv: r => { const a = r.comps.filter(c => ['good', 'warn', 'miss'].indexOf(c.st) >= 0); return a.length ? r.comps.filter(c => c.st === 'good').length + '/' + a.length : ''; } },
+  { l: 'Record', h: r => r.hasDoc ? '<span class="pill p-good">BRN Record</span>' : '<span class="pill p-na">Raw only</span>', csv: r => r.hasDoc ? 'BRN Record' : 'Raw only' }], rows, 'run_log') + FOOT;
+
+R.quality = rows => {
+  const all = [...S.recs.values()], unk = all.filter(r => !r.known), est = all.filter(r => r.compEst), noDate = all.filter(r => r.ts <= 0), noN = all.filter(r => !r.nstu), noLen = all.filter(r => r.simMin == null);
+  S.csv = { name: 'data_sources', cols: ['File', 'Type'], rows: S.files.slice() };
+  return header('quality') + '<div class="kpis">' + kpi(S.files.length, 'Files read') + kpi(all.length, 'Unique simulation records') + kpi(S.dupes, 'Duplicates merged') + kpi(S.skipped.length, 'Files skipped') + kpi(S.practice, 'Practice runs left out') + '</div>' +
+    '<h3>Checks</h3>' + table([{ l: 'Check', k: 0 }, { l: 'Records', k: 1, n: 1 }, { l: 'What it means', k: 2 }], [
+      ['Runs without a printed BRN Record', est.length, 'Competency results estimated from raw charting; objectives and medication lists unavailable.'],
+      ['Charts not in the WillChart chart list', unk.length, 'Made or retired charts. Load the WillChart file that ran them to name them.'],
+      ['Missing student count', noN.length, 'Student-hours count as zero for these runs.'],
+      ['Missing scenario length', noLen.length, 'Scenario time excluded from hours.'],
+      ['Missing date', noDate.length, 'Shown as 1970; fix the date on the BRN Record.']]) +
+    '<p class="note">Chart list: ' + esc(REG_SRC) + '.</p>' +
+    '<h3>Files read</h3>' + table([{ l: 'File (initials removed)', k: 0 }, { l: 'Type', k: 1 }], S.files) +
+    (S.skipped.length ? '<h3>Skipped</h3>' + table([{ l: 'File', k: 0 }, { l: 'Reason', k: 1 }], S.skipped) : '') + FOOT;
+};
+
+/* =====================================================================
+   RENDER + EXPORT
+   ===================================================================== */
+function renderEmpty() {
+  $('report').innerHTML = '<div class="empty"><h2>Turn WillChart sim records into accreditation evidence</h2><p>Load a thumb drive folder to begin. Everything is read in this browser; nothing is uploaded.</p>' +
+    '<div class="btns" style="justify-content:center;margin-top:14px"><button class="btn primary" onclick="$(\'inFolder\').click()">Choose a thumb drive folder</button><button class="btn" onclick="loadSample()">Try sample data</button></div>' +
+    '<div class="steps"><div><b>Step 1</b>Load the <i>BRN</i> folder and <i>WillChart State</i> folder from each lab computer’s drive. Load several drives; repeat runs merge.</div><div><b>Step 2</b>Filter by semester, course, simulation or group.</div><div><b>Step 3</b>Pick a report from the menu above, then print to PDF or download CSV for your binder.</div></div></div>';
+}
+function render() {
+  const has = S.recs.size > 0;
+  ['bCsv', 'bData', 'bPrint', 'bClear'].forEach(id => $(id).disabled = !has);
+  if (!has) { renderEmpty(); return; }
+  const rows = filtered(); S.csv = null;
+  if (!rows.length) { $('report').innerHTML = header(S.report) + '<p class="note">No records match the current filters.</p>'; return; }
+  try { $('report').innerHTML = R[S.report](rows); }
+  catch (e) { console.error(e); $('report').innerHTML = header(S.report) + '<div class="callout">This report could not be built from the loaded data: ' + esc(e.message) + '</div>'; }
+  $('bCsv').disabled = !S.csv;
+}
+function refreshAll() {
+  refreshFilters();
+  const all = [...S.recs.values()];
+  $('loadStats').innerHTML = all.length ? [['Simulation records', all.length], ['With printed BRN Record', all.filter(r => r.hasDoc).length], ['Files read', S.files.length], ['Duplicates merged', S.dupes]].map(x => '<div class="stat"><span>' + x[0] + '</span><b>' + x[1] + '</b></div>').join('') + (S.skipped.length ? '<div class="note" style="margin-top:6px">' + S.skipped.length + ' file(s) skipped. See Data sources and quality.</div>' : '')
+    : '<div class="note">No data loaded. Load more than one drive and duplicate runs are merged automatically.</div>';
+  render();
+}
+const csvCell = v => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+const stamp = () => { const d = new Date(); return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()); };
+function exportCsv() { if (!S.csv) return; download('WillChart_Insights_' + S.csv.name + '_' + stamp() + '.csv', '﻿' + [S.csv.cols].concat(S.csv.rows).map(r => r.map(csvCell).join(',')).join('\r\n'), 'text/csv'); }
+function exportDataset() {
+  const rows = filtered();
+  const cols = ['record_id', 'date', 'semester', 'start', 'end', 'course', 'content_area', 'simulation', 'chart', 'scenario', 'diagnosis', 'patient_age', 'group', 'students', 'facilitator', 'prebrief_min', 'scenario_min', 'debrief_min', 'evaluation_type', 'remediation', 'brn_record',
+    'vital_sets', 'core_vitals', 'complete_vitals', 'first_vitals_min', 'systems_charted', 'assessment_signed', 'doses_scanned', 'doses_not_scanned', 'overrides', 'late_entries', 'wrong_patient', 'alerts', 'alerts_escalated', 'median_min_to_call', 'distractor_opened', 'distractor_stopped', 'distractor_failed', 'standards_unchecked', 'competencies_estimated']
+    .concat(COMPS.map(c => 'comp' + c.n + '_' + c.t.replace(/\W+/g, '_').toLowerCase()));
+  const anon = new Map(), rid = r => { if (!anon.has(r.id)) anon.set(r.id, 'R' + String(anon.size + 1).padStart(4, '0')); return anon.get(r.id); };
+  const data = rows.map(r => [rid(r), r.date, r.semester, r.start, r.end, r.course, r.area, r.sim, r.chart, r.scen, r.dx, r.age, r.group, r.nstu, facName(r.fac), r.pbMin, r.simMin, r.dbMin, r.evType, r.rem, r.hasDoc ? 'yes' : 'no',
+    r.m.vSets, r.m.vCore ? 1 : 0, r.m.vFull ? 1 : 0, r.m.vFirstMin, r.m.secs.length, r.m.aDone ? 1 : 0, r.m.scanned, r.m.notScanned, r.m.overrides, r.m.late, r.m.wrongPt, r.m.alerts, r.m.acked, median(r.m.ackMins), r.m.distOpen, r.m.distStop, r.m.distFail,
+    Object.values(r.chk).filter(x => !x).length, r.compEst ? 1 : 0].concat(COMPS.map(c => { const k = r.comps.find(x => x.n === c.n); return k ? ST[k.st].l : ''; })));
+  download('WillChart_Insights_dataset_' + stamp() + '.csv', '﻿' + [cols].concat(data).map(r => r.map(csvCell).join(',')).join('\r\n'), 'text/csv');
+  toast('De-identified dataset exported (' + rows.length + ' records).');
+}
+
+/* =====================================================================
+   WIRE UP
+   ===================================================================== */
+$('rSel').innerHTML = REPORTS.map(g => '<optgroup label="' + esc(g[0]) + '">' + g[1].map(r => '<option value="' + r[0] + '">' + esc(r[1]) + '</option>').join('') + '</optgroup>').join('');
+$('rSel').onchange = e => { S.report = e.target.value; render(); };
+$('bFolder').onclick = () => $('inFolder').click();
+$('bFiles').onclick = () => $('inFiles').click();
+$('inFolder').onchange = e => { loadFiles(e.target.files); e.target.value = ''; };
+$('inFiles').onchange = e => { loadFiles(e.target.files); e.target.value = ''; };
+$('bSample').onclick = loadSample;
+$('bClear').onclick = () => clearAll(false);
+$('bCsv').onclick = exportCsv;
+$('bData').onclick = exportDataset;
+$('bPrint').onclick = () => window.print();
+['fSem', 'fCourse', 'fSim', 'fGroup', 'fFrom', 'fTo', 'fHideFac'].forEach(id => $(id).addEventListener('change', render));
+$('bReset').onclick = () => { ['fSem', 'fCourse', 'fSim', 'fGroup', 'fFrom', 'fTo'].forEach(id => $(id).value = ''); render(); };
+const dz = $('drop');
+['dragenter', 'dragover'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); if (ev === 'drop' || e.target === document.documentElement) dz.classList.remove('over'); }));
+document.addEventListener('drop', async e => { dz.classList.remove('over'); const items = e.dataTransfer && e.dataTransfer.items; const files = items ? await readEntries([...items]) : [...(e.dataTransfer.files || [])]; loadFiles(files); });
+window.addEventListener('beforeunload', e => { if (S.recs.size && !S.sample) { e.preventDefault(); e.returnValue = ''; } });
+refreshAll();
+</script>
+</body>
+</html>
