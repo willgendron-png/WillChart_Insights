@@ -183,7 +183,7 @@ details.src summary{cursor:pointer;font-size:12.5px;color:var(--ink2);font-weigh
    (willchart_state.json), de-identifies them, merges duplicate runs,
    and builds accreditation reports. Runs fully offline in one file.
    ===================================================================== */
-const APP_VERSION = '1.1';
+const APP_VERSION = '1.2';
 
 /* ---------- reference data (from WillChart BetaV241; refreshed if a WillChart file is loaded) ---------- */
 let REG = {"1":["Lloyd Bennett","Adult Health I","S2","L Total Hip Arthroplasty","76"],"2":["Kenneth Bronson","Adult Health I","S3","Pneumonia","27"],"3":["Kenneth Bronson","Adult Health I","S4","Pneumonia","27"],"4":["Charles Jones","Adult Health I","S1","CHF","68"],"5":["Dale Mayman","Adult Health II","S1","Hepatic Encephalopathy","64"],"6":["Carl Shapiro","Adult Health II","S2","Angina (CAD)","54"],"7":["Brandon Sharp","Adult Health II","S3","Complete C5 quadriplegia","21"],"8":["Skyler Hansen","Adult Health I","S5","Diabetic Type I (new onset)","18"],"9":["Vincent Brody","Critical Care","S1","COPD Exacerbation","67"],"10":["Liling Sung","Critical Care","S3","Altered Mental Status, Generalized weakness","72"],"11":["Doris Bowman","Fundamentals","S2","Asthma Exacerbation","39"],"12":["Valerie Jones","Fundamentals","S4","UTI","78"],"30":["Valerie Jones — Med Pass","Fundamentals","S4b","UTI","78"],"13":["Kyle Falconer","Mental Health","S1","Insomnia, Anxiety","19"],"14":["Elena Acosta","Mental Health","S3","EtOH Withdrawal/Abdominal pain","54"],"15":["Maria Sanchez","OB","S1","Induction of labor for GDM","32"],"17":["Jonathan Fuller","Peds","S1","Asthma Exacerbation","7"],"18":["Ramesh Patel","Adult Health II","S1","Right flank pain","45"],"19":["Kendra M. Soto-Tunix","OB","","Vaginal delivery; GDM","32"],"20":["Baby Boy Soto-Tunix","OB","","Neonatal hypoglycemia; LGA","12 hours"],"21":["Li Na Chen","Mental Health","","Major depressive disorder; suicide attempt (acetaminophen and ibuprofen overdose)","40"],"22":["Tyreese Williams","Peds","S2","Diarrhea, lethargy, poor intake","7 months"],"23":["Bob Smith","Practice","","Low-grade fever and knee pain after a fall","45"],"24":["Kendra M. Soto-Tunix","OB","","Vaginal delivery; GDM","32"],"25":["Baby Boy Soto-Tunix","OB","","Neonatal hypoglycemia; LGA","12 hours"],"26":["Marilyn Hughes","Fundamentals","S1","R/O L lower leg fracture","45"],"27":["Jane Keys","Fundamentals","S3","Ulcerative Colitis","53"],"28":["Mandy White","Mental Health","S4","Near syncopal episode","16"],"29":["Trey Anderson","Critical Care","S2","Bradycardia","73"],"31":["Baby Boy Sanchez","OB","S1b","Healthy term newborn; LGA (mother with GDM)","30 minutes"],"32":["Joe Jackson","Fundamentals","S5","Dehydration with nausea and vomiting from viral gastroenteritis","58"]};  /* id -> [chart name, course, scenario, diagnosis, age] */
@@ -195,12 +195,21 @@ const COMPS = [
   { n: 5, t: 'Informatics and Healthcare Technologies', dom: [1, 8] }, { n: 6, t: 'Communication', dom: [1, 2, 3, 6] },
   { n: 7, t: 'Teamwork and Collaboration', dom: [1, 6, 9, 10] }, { n: 8, t: 'Safety', dom: [1, 5] },
   { n: 9, t: 'Quality Improvement', dom: [1, 5] }, { n: 10, t: 'Evidence-Based Practice', dom: [1, 2, 3, 4, 5, 10] }];
+const CC_SHORT = { 1: 'Patient-Centered Care', 2: 'Professionalism', 3: 'Leadership', 4: 'Systems-Based Practice', 5: 'Informatics', 6: 'Communication', 7: 'Teamwork', 8: 'Safety', 9: 'Quality Improvement', 10: 'Evidence-Based Practice' };
 const DOMAINS = { 1: 'Knowledge for Nursing Practice', 2: 'Person-Centered Care', 3: 'Population Health', 4: 'Scholarship for Nursing Discipline',
   5: 'Quality and Safety', 6: 'Interprofessional Partnerships', 7: 'Systems-Based Practice', 8: 'Informatics and Healthcare Technologies',
   9: 'Professionalism', 10: 'Personal, Professional, and Leadership Development' };
-const COMP_EVIDENCE = { 1: ['vitals', 'focused'], 2: [], 3: [], 4: ['escalation'], 5: ['id'], 6: ['escalation'], 7: [], 8: ['meds', 'id'], 9: [], 10: ['vitals', 'focused', 'meds'] };
-let SIM_COMPS = { 3: { primary: [8], support: [6, 1, 10] }, 5: { primary: [8], support: [1, 6, 4, 10] }, 10: { primary: [6], support: [4, 8, 10, 1] }, 15: { primary: [8], support: [1, 6, 4, 10] }, 32: { primary: [1], support: [8, 6] } };
-const SIM_COMPS_DEFAULT = { primary: [1], support: [8, 6, 10] };
+const COMP_EVIDENCE = { 1: ['vitals', 'focused'], 2: [], 3: [], 4: ['escalation'], 5: ['id', 'meds'], 6: ['escalation'], 7: [], 8: ['meds', 'id'], 9: [], 10: ['vitals', 'focused', 'meds'] };
+/* scoring rules r1/r2 (WillChart V241, V242): 5 sims mapped, everything else on the default */
+const SIM_COMPS_R1 = { 3: { primary: [8], support: [6, 1, 10] }, 5: { primary: [8], support: [1, 6, 4, 10] }, 10: { primary: [6], support: [4, 8, 10, 1] }, 15: { primary: [8], support: [1, 6, 4, 10] }, 32: { primary: [1], support: [8, 6] } };
+const SIM_COMPS_DEFAULT_R1 = { primary: [1], support: [8, 6, 10] };
+const COMP_EVIDENCE_R1 = Object.assign({}, COMP_EVIDENCE, { 5: ['id'] });
+/* scoring rules r3 (WillChart V243 and later): every sim targets what it exercises; phase sims add 4 */
+const SIM_PRIMARY = { 3: 8, 5: 8, 10: 6, 15: 8, 32: 1, 13: 6, 14: 6, 21: 6, 28: 6 }, PHASE_SIMS = [1, 3, 5, 6, 9, 10, 11, 12, 15, 18, 25, 26, 28];
+const simCompsFor = pid => { const pri = SIM_PRIMARY[pid] || 1; return { primary: [pri], support: [8, 1, 6, 10, 5, 7, 3, 2, 9].concat(PHASE_SIMS.indexOf(+pid) >= 0 ? [4] : []).filter(n => n !== pri) }; };
+let SIM_COMPS = new Proxy({}, { get: (t, k) => t[k] || simCompsFor(+k), has: () => true });
+const SIM_COMPS_DEFAULT = simCompsFor(0);
+const isR1 = sc => !sc || /^r1|^r2/.test(sc);
 const CHK = [
   ['pre', 'pb_prep', 'Pre-simulation preparation assigned'], ['pre', 'pb_orient', 'Orientation to the environment, manikin, equipment and WillChart'],
   ['pre', 'pb_fiction', 'Fiction contract and basic assumption stated'], ['pre', 'pb_safe', 'Psychological safety and confidentiality expectations reviewed'],
@@ -213,7 +222,7 @@ const CHK_SEC = { pre: 'Prebriefing: preparation and briefing', des: 'Simulation
 const OBJ_TAGS = [['id', /identity|two identifiers/i, 'Patient identification'], ['med', /medication/i, 'Medication administration'], ['vs', /vital signs/i, 'Vital signs'],
   ['assess', /focused assessment/i, 'Focused assessment'], ['esc', /change in condition|ISBAR/i, 'Recognize change and escalate (ISBAR)'], ['pri', /PMARCHP|prioritize/i, 'Prioritization and teamwork (PMARCHP)'],
   ['mh', /mental status|suicide|withdrawal/i, 'Mental health safety']];
-const ST = { good: { l: 'Met', c: 'var(--good)', p: 'p-good' }, warn: { l: 'Partial', c: 'var(--warn)', p: 'p-warn' }, miss: { l: 'Gap', c: 'var(--gap)', p: 'p-gap' }, na: { l: 'Not assessed', c: 'var(--na)', p: 'p-na' }, debrief: { l: 'Debrief-rated', c: 'var(--na)', p: 'p-na' } };
+const ST = { good: { l: 'Met', c: 'var(--good)', p: 'p-good' }, warn: { l: 'Partial', c: 'var(--warn)', p: 'p-warn' }, miss: { l: 'Gap', c: 'var(--gap)', p: 'p-gap' }, na: { l: 'Not assessed', c: 'var(--na)', p: 'p-na' }, debrief: { l: 'Not yet rated', c: 'var(--na)', p: 'p-na' } };
 
 /* ---------- state ---------- */
 const S = { recs: new Map(), files: [], skipped: [], dupes: 0, practice: 0, sample: false, report: 'exec', csv: null };
@@ -299,7 +308,7 @@ async function ingest(text, path, name) {
     const data = J(m[1], null); if (!data || !Array.isArray(data.runs)) return null;
     let docs = [];
     try { const d = new DOMParser().parseFromString(text.replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<img[^>]*>/gi, ''), 'text/html'); docs = [...d.querySelectorAll('.ppf.brn')].map(parseDoc); } catch (e) {}
-    data.runs.forEach(r => addRun(r, docs, path));
+    data.runs.forEach(r => addRun(Object.assign({ app: data.app, scoring: data.scoring }, r), docs, path));
     return 'BRN Record';
   }
   if (/const DATA = \{"patients"/.test(text)) { return refreshRegistry(text) ? 'WillChart app (chart list refreshed)' : null; }
@@ -312,7 +321,8 @@ function refreshRegistry(text) {
     D.patients.forEach(p => { const d = p.demo || {}; R[p.id] = [d.name || p.name, p.course || '', p.scen || '', d.dx || '', d.age || '']; });
     REG = R;
     const sc = /const SIM_COMPS = (\{[^;]*\});/.exec(text);
-    if (sc) { const o = J(sc[1].replace(/([{,]\s*)([A-Za-z_]\w*|\d+)\s*:/g, '$1"$2":'), null); if (o) SIM_COMPS = o; }
+    if (sc) { const o = J(sc[1].replace(/([{,]\s*)([A-Za-z_]\w*|\d+)\s*:/g, '$1"$2":'), null); if (o && Object.keys(o).length) { const base = o; SIM_COMPS = new Proxy(base, { get: (t, k) => t[k] || simCompsFor(+k), has: () => true }); } }
+    const sp = /const SIM_PRIMARY = (\{[^;]*\});/.exec(text); if (sp) { const o = J(sp[1].replace(/([{,]\s*)(\d+)\s*:/g, '$1"$2":'), null); if (o) Object.assign(SIM_PRIMARY, o); }
     const v = /WillChart[_ ]?Beta ?V?(\d+)/i.exec(text.slice(0, 4000)); REG_SRC = 'Loaded WillChart file' + (v ? ' (V' + v[1] + ')' : '');
     S.recs.forEach(r => applyReg(r));
     return true;
@@ -321,6 +331,7 @@ function refreshRegistry(text) {
 
 /* ---------- parse the printed BRN Record (what the facilitator attested) ---------- */
 function parseDoc(root) {
+  root.querySelectorAll('.cc-chip,.cc-legend,.cc-roles').forEach(e => e.remove());
   const D = { meta: {}, chk: [], objs: [], evals: [], meds: [], comps: [], evType: '', rem: '' };
   const tds = [...root.querySelectorAll('table.meta td')].map(td => td.textContent.replace(/\s+/g, ' ').trim());
   tds.forEach(t => {
@@ -339,15 +350,19 @@ function parseDoc(root) {
   let sec = '';
   [...root.children].forEach(el => {
     if (el.classList.contains('sec')) { sec = el.textContent.trim(); return; }
+    if (el.matches('table.ccd-t,table.cj-t,table.docm-t')) return;
     if (el.matches('table.ck')) [...el.querySelectorAll('tr')].forEach(tr => { const tdv = tr.querySelectorAll('td'); if (tdv.length >= 2) D.chk.push({ sec: sec, text: tdv[1].textContent.trim(), met: on(tdv[0]) }); });
     else if (el.matches('table.tb.med')) [...el.querySelectorAll('tr')].slice(1).forEach(tr => { const c = tr.querySelectorAll('td'); if (c.length >= 3) { const tm = c[2].textContent.trim(); D.meds.push({ text: c[0].textContent.trim(), status: c[1].textContent.trim(), time: (/^\d{4}/.exec(tm) || [''])[0], scanned: /^\d{4} \//.test(tm) && !/NOT SCANNED/i.test(tm) }); } });
-    else if (el.matches('table.tb')) [...el.querySelectorAll('tr')].slice(1).forEach(tr => { const c = tr.querySelectorAll('td'); if (c.length >= 2) (/^1\./.test(sec) ? D.objs : D.evals).push({ text: c[1].textContent.trim(), met: on(c[0]) }); });
+    else if (el.matches('table.tb')) [...el.querySelectorAll('tr')].slice(1).forEach(tr => { const c = tr.querySelectorAll('td'); if (c.length >= 2 && !c[0].querySelector('.cj-ref')) (/^1\./.test(sec) ? D.objs : D.evals).push({ text: c[1].textContent.trim(), met: on(c[0]), review: !!c[0].querySelector('.brn-review') }); });
     else if (el.classList.contains('sm')) {
       const t = el.textContent;
       if (/Evaluation type:/.test(t)) { const b = el.querySelector('b'); D.evType = b ? b.textContent.trim() : ''; }
       if (/Remediation:/.test(t)) { const bx = [...el.querySelectorAll('.bx')]; D.rem = bx[1] && bx[1].textContent.indexOf('☑') >= 0 ? 'Faculty remediation' : 'None required'; }
     }
   });
+  D.ccd = [...root.querySelectorAll('.ccd-row')].map(r => ({ n: +r.dataset.n, on: r.dataset.on === '1', auto: r.dataset.auto === '1', set: r.dataset.set }));
+  D.cj = {}; root.querySelectorAll('.cj-row').forEach(r => { if (r.dataset.rating) D.cj[r.dataset.item] = r.dataset.rating; });
+  D.docm = {}; root.querySelectorAll('.docm-row').forEach(r => D.docm[r.dataset.k] = r.dataset.st);
   root.querySelectorAll('.cmp-row').forEach(row => {
     const cls = (/cmp-(good|warn|miss|na|debrief)/.exec(row.className) || [])[1] || 'na';
     const t = (row.querySelector('.cmp-t') || {}).textContent || '', n = +(/^(\d+)\./.exec(t.trim()) || [])[1];
@@ -405,17 +420,41 @@ function rawMetrics(st, idlog, pid) {
   };
 }
 /* estimate Met/Partial/Gap for runs that have no printed BRN Record (mirrors WillChart's snapshot rules as closely as raw data allows) */
-function estimateComps(pid, m) {
+/* scoring rules r4 (WillChart V244+): Group C clinical judgment items */
+const CJI = { C1: ['Recognized abnormal findings', 'Recognize cues', 'Physiological Adaptation', [1, 8]], C2: ['Prioritized correctly', 'Prioritize hypotheses', 'Management of Care', [3, 8, 1]],
+  C3: ['Medication judgment', 'Generate solutions', 'Pharmacological and Parenteral Therapies', [8, 10]], C4: ['ISBAR quality', 'Take action', 'Management of Care', [6, 4]],
+  C5: ['Delegation and coordination', 'Take action', 'Management of Care', [3, 7]], C6: ['Reassessed and evaluated', 'Evaluate outcomes', 'Reduction of Risk Potential', [1, 10]],
+  C7: ['Connected findings to the condition', 'Analyze cues', 'Physiological Adaptation', [1, 10]], C8: ['Named a safety issue and a fix', 'Generate solutions', 'Safety and Infection Prevention and Control', [8, 9]],
+  C9: ['Therapeutic communication', 'Take action', 'Psychosocial Integrity', [6, 1]], C10: ['Patient or family teaching', 'Take action', 'Health Promotion and Maintenance', [1, 6]],
+  C11: ['Comfort and basic care', 'Take action', 'Basic Care and Comfort', [1]] };
+const CJ_CORE = ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8'], CJ_COMFORT = [1, 7, 18, 26];
+const cjApplies = r => CJ_CORE.concat(/mental|psych/i.test(r.course || '') ? ['C9'] : []).concat(/\bOB\b|peds|pediatric/i.test(r.course || '') ? ['C10'] : []).concat(CJ_COMFORT.indexOf(+r.pid) >= 0 ? ['C11'] : []);
+const RT4 = { Met: 'good', Partial: 'warn', Gap: 'miss' };
+function r4Comps(pid, cj, delivered) {
+  const pri = simCompsFor(pid).primary[0];
+  return Object.keys(CC_SHORT).map(Number).map(n => {
+    const items = Object.keys(CJI).filter(k => CJI[k][3].indexOf(n) >= 0), rated = items.map(k => RT4[cj[k]]).filter(Boolean);
+    let st;
+    if (!items.length) st = delivered[n] === false ? 'miss' : 'good';
+    else if (!rated.length) st = 'debrief';
+    else if (rated.every(x => x === 'good')) st = 'good';
+    else if (rated.filter(x => x === 'miss').length > rated.length / 2) st = 'miss';
+    else st = 'warn';
+    return { n: n, st: st, prim: n === pri };
+  });
+}
+function estimateComps(pid, m, scoring) {
   const c = {};
   c.vitals = !m.vSets ? 'miss' : !m.vCore ? 'miss' : (!m.vFull || m.vSets < 2 || (m.vFirstMin != null && m.vFirstMin > 15)) ? 'warn' : 'good';
   c.meds = m.notScanned ? 'warn' : m.given || m.scanned ? 'good' : 'na';
   c.id = m.distFail ? 'miss' : m.wrongPt ? 'warn' : (m.scanned || m.distStop) ? 'good' : 'na';
   c.escalation = !m.alerts ? 'na' : m.acked < m.alerts ? 'miss' : (median(m.ackMins) > 10 ? 'warn' : 'good');
   c.focused = m.aDone ? 'good' : m.secs.length ? 'warn' : 'miss';
-  const map = SIM_COMPS[pid] || SIM_COMPS_DEFAULT, rank = { good: 0, warn: 1, miss: 2 };
+  const old = scoring !== undefined && isR1(scoring), CE = old ? COMP_EVIDENCE_R1 : COMP_EVIDENCE;
+  const map = old ? (SIM_COMPS_R1[pid] || SIM_COMPS_DEFAULT_R1) : simCompsFor(pid), rank = { good: 0, warn: 1, miss: 2 };
   return (map.primary || []).map(n => [n, true]).concat((map.support || []).map(n => [n, false])).map(([n, prim]) => {
-    const ev = (COMP_EVIDENCE[n] || []).filter(k => c[k] && c[k] !== 'na');
-    const st = !(COMP_EVIDENCE[n] || []).length ? 'debrief' : !ev.length ? 'na' : ['good', 'warn', 'miss'][ev.reduce((a, k) => Math.max(a, rank[c[k]]), 0)];
+    const ev = (CE[n] || []).filter(k => c[k] && c[k] !== 'na');
+    const st = !(CE[n] || []).length ? 'debrief' : !ev.length ? 'na' : ['good', 'warn', 'miss'][ev.reduce((a, k) => Math.max(a, rank[c[k]]), 0)];
     return { n: n, st: st, prim: prim };
   });
 }
@@ -466,8 +505,23 @@ function build(run, pid, doc, sources) {
   r.objs = doc ? doc.objs.map(o => ({ tag: (OBJ_TAGS.find(t => t[1].test(o.text)) || [o.text.slice(0, 60)])[0], text: o.text, met: o.met !== false })) : [];
   r.evals = doc ? doc.evals.map(e => ({ text: e.text, met: e.met !== false })) : [];
   r.meds = doc ? doc.meds : [];
-  r.comps = doc && doc.comps.length ? doc.comps : estimateComps(pid, m);
-  r.compEst = !(doc && doc.comps.length);
+  r.app = run.app || 'Before V242'; r.scoring = run.scoring || 'r1 (before V242)';
+  r.r4 = /^r4|^r[5-9]/.test(run.scoring || '') || !!(doc && doc.ccd && doc.ccd.length);
+  if (r.r4) {
+    r.delivered = {}; r.dlvAuto = {}; r.unchecks = 0;
+    if (doc && doc.ccd && doc.ccd.length) doc.ccd.forEach(c => { r.delivered[c.n] = c.on; r.dlvAuto[c.n] = c.auto; if (c.set === 'fac' && c.on !== c.auto) r.unchecks++; });
+    else { const hard = m.notScanned > 0 || m.distFail > 0; Object.keys(CC_SHORT).forEach(n => { const auto = n == 5 || n == 8 ? !hard : n == 9 ? !(R.chk && R.chk.db_imm === false) : true; const ex = R.chk && R.chk['cc' + n]; r.dlvAuto[n] = auto; r.delivered[n] = ex !== undefined ? ex !== false : auto; if (ex !== undefined && (ex !== false) !== auto) r.unchecks++; }); }
+    r.cj = Object.assign({}, (doc && doc.cj) || R.cj || {}); r.docm = (doc && doc.docm) || {};
+    r.reviews = (doc ? doc.objs.concat(doc.evals) : []).filter(x => x.review).length;
+    r.comps = r4Comps(pid, r.cj, r.delivered); r.compEst = !doc;
+  } else {
+    r.comps = doc && doc.comps.length ? doc.comps : estimateComps(pid, m, run.scoring || '');
+    r.compEst = !(doc && doc.comps.length);
+  }
+  if (!r.r4 && (!doc || !doc.comps.length)) { const D = R.dbr || {}, RT = { 'Met': 'good', 'Partial': 'warn', 'Gap': 'miss', 'Not observed': 'na' };
+    [2, 3, 7, 9].forEach(n => { if (!RT[D[n]]) return; const ex = r.comps.find(c => c.n === n); if (ex) ex.st = RT[D[n]]; else r.comps.push({ n: n, st: RT[D[n]], prim: false }); });
+    const c6 = r.comps.find(c => c.n === 6); if (c6 && c6.st === 'na' && RT[D.isbar]) c6.st = RT[D.isbar]; }
+  r.wcRated = !!(R.dbr && Object.keys(R.dbr).length);
   r.docCourse = md.course || ''; r.docPatient = md.patient || ''; r.docDx = md.dx || '';
   applyReg(r);
   return r;
@@ -514,7 +568,11 @@ function loadSample() {
     r.chk = {}; CHK.forEach(x => { r.chk[x[1]] = rnd() > (x[1] === 'pb_fiction' ? .18 : x[1] === 'db_obj' ? .12 : .03); });
     r.objs = OBJ_TAGS.slice(0, 6).map(o => ({ tag: o[0], text: o[2], met: y() || rnd() < .3 }));
     r.evals = []; r.meds = [['Acetaminophen 650 mg PO', 'Given'], ['Ceftriaxone 1 g IV', y() ? 'Given' : 'Not given in WillChart'], ['Ondansetron 4 mg IV PRN', rnd() < .4 ? 'Given' : 'Not given in WillChart'], ['0.9% NaCl flush 10 mL IV', 'Not given in WillChart']].map(x => ({ text: x[0], status: x[1], time: '', scanned: x[1] === 'Given' }));
-    r.comps = estimateComps(pid, m); r.compEst = false;
+    r.comps = estimateComps(pid, m); r.compEst = false; r.app = 'Sample'; r.scoring = 'Sample';
+    if (di >= 6) { r.r4 = true; r.scoring = 'r4 (sample)'; applyReg(r); r.delivered = {}; r.dlvAuto = {}; r.unchecks = 0; r.reviews = rnd() < .3 ? 1 : 0;
+      COMPS.forEach(c => { const a = !(c.n === 5 || c.n === 8) || !(m.notScanned || m.distFail); r.dlvAuto[c.n] = a; r.delivered[c.n] = rnd() < .03 ? !a : a; if (r.delivered[c.n] !== a) r.unchecks++; });
+      r.cj = {}; cjApplies(r).forEach(k => { const base = { C3: .45, C6: .5, C7: .55, C8: .4 }[k] || .62, p = Math.min(.95, base + (di - 6) * .035 + (g === 'Group B' ? .05 : 0)); if (rnd() < .93) r.cj[k] = rnd() < p ? 'Met' : (rnd() < .6 ? 'Partial' : 'Gap'); });
+      r.comps = r4Comps(pid, r.cj, r.delivered); }
     applyReg(r); S.recs.set(r.id, r);
   }));
   S.tk = sampleTracker(); applyTracker();
@@ -575,6 +633,7 @@ const FDEF = [
   { id: 'fEval', l: 'Evaluation type', all: 'All evaluation types', opts: () => [{ v: 'Formative' }, { v: 'Summative' }, { v: 'High-stakes' }], m: (r, v) => r.evType === v },
   { id: 'fFac', l: 'Facilitator', all: 'All facilitators', opts: () => { const f = [...new Set([...S.recs.values()].map(r => r.fac || ''))].sort(); return (f.length ? f : ['']).map(v => ({ v: v || '(none)', l: v ? facName(v) : 'Not recorded' })); }, m: (r, v) => (r.fac || '(none)') === v },
   { id: 'fNclex', l: 'NCLEX Client Need', all: 'All Client Needs', opts: () => CN_LIST.map(c => ({ v: c.sub, g: c.cat })), m: (r, v) => mapFor(r.pid).some(x => x.cn === v) },
+  { id: 'fRules', l: 'WillChart scoring rules', all: 'All scoring rule versions', opts: () => [...new Set([...S.recs.values()].map(r => r.scoring))].sort().map(v => ({ v: v })), m: (r, v) => r.scoring === v },
   { id: 'fRec', l: 'Record type', all: 'All records', opts: () => [{ v: 'doc', l: 'Printed BRN Record' }, { v: 'raw', l: 'Raw run data only (estimated)' }], m: (r, v) => (v === 'doc') === !!r.hasDoc }
 ];
 const F = () => { const o = { from: $('fFrom').value, to: $('fTo').value }; FDEF.forEach(d => o[d.id] = ($(d.id) || {}).value || ''); return o; };
@@ -584,7 +643,7 @@ function filtered() {
 }
 function buildFilterBox() {
   const one = d => '<label class="f" for="' + d.id + '">' + esc(d.l) + '</label><select class="in" id="' + d.id + '"></select>';
-  $('fBox').innerHTML = FDEF.slice(0, 7).map(one).join('') + '<details class="src" style="margin-top:12px"><summary>More filters (session, competency, domain, evaluation, facilitator, NCLEX, record type)</summary>' + FDEF.slice(7).map(one).join('') + '</details>';
+  $('fBox').innerHTML = FDEF.slice(0, 7).map(one).join('') + '<details class="src" style="margin-top:12px"><summary>More filters (session, competency, domain, evaluation, facilitator, NCLEX, scoring rules, record type)</summary>' + FDEF.slice(7).map(one).join('') + '</details>';
   FDEF.forEach(d => $(d.id).addEventListener('change', render));
 }
 function refreshFilters() {
@@ -652,7 +711,8 @@ function measures(rows) {
     escRate: pct(ak, al), escMed: median(m.flatMap(x => x.ackMins)), alertRuns: m.filter(x => x.alerts).length,
     wrongRuns: pct(m.filter(x => x.wrongPt).length, m.length), distOpen: dO, distStopRate: pct(m.filter(x => x.distStop && !x.distFail).length, dO),
     hours: sum(rows.map(totalMin)), stuHours: sum(rows.map(r => totalMin(r) * (r.nstu || 0))),
-    chkRate: pct(sum(rows.map(r => Object.values(r.chk).filter(Boolean).length)), sum(rows.map(r => Object.keys(r.chk).length)))
+    chkRate: pct(sum(rows.map(r => Object.values(r.chk).filter(Boolean).length)), sum(rows.map(r => Object.keys(r.chk).length))),
+    ...(() => { const R4 = rows.filter(r => r.r4), v = R4.flatMap(r => cjApplies(r).map(k => r.cj[k] || '')); const rated = v.filter(Boolean); return { r4runs: R4.length, cjMet: pct(rated.filter(x => x === 'Met').length, rated.length), cjRated: pct(rated.length, v.length), dlv: pct(sum(R4.map(r => Object.values(r.delivered).filter(Boolean).length)), sum(R4.map(r => Object.keys(r.delivered).length))), unchecks: sum(R4.map(r => r.unchecks)), reviews: sum(R4.map(r => r.reviews || 0)) }; })()
   };
 }
 
@@ -674,7 +734,8 @@ const REPORTS = [
     ['inacsl', 'INACSL standards compliance', 'How often each prebrief, design, debrief and integrity item was attested on the BRN Record.'],
     ['objectives', 'Measurable objectives met', 'Objectives checked as met on the BRN Record, by objective type and course.']]],
   ['AACN Essentials and curriculum', [
-    ['comps', 'Core competency attainment', 'Met / Partial / Gap for the 10 program competencies, from charting evidence.'],
+    ['cj', 'Clinical judgment (Group C ratings)', 'Facilitator ratings of the clinical judgment items: growth by semester, clinical judgment step and NCLEX Client Need.'],
+    ['comps', 'Core competency attainment', 'Delivered (Groups A and B) and performance (Group C) for the 10 program competencies.'],
     ['domains', 'AACN Essentials domain coverage', 'How often each of the 10 Domains is exercised in simulation.'],
     ['currmap', 'Curriculum map (simulation by competency)', 'Which simulations target which competencies, primary and supporting.']]],
   ['AACN Level 1 and evidence tracker', [
@@ -715,7 +776,7 @@ R.exec = rows => {
   S.csv = { name: 'executive_summary', cols: ['Measure', 'Value'], rows: [['Simulation runs', M.runs], ['Distinct simulations', sims], ['Date range', dates[0] + ' to ' + dates[dates.length - 1]], ['Facilitated hours', fmtH(M.hours)], ['Student-hours', fmtH(M.stuHours)], ['Competency checks Met %', M.compMet], ['Barcode scan rate %', M.scanRate], ['Vital signs core complete %', M.vCore], ['Escalation notified %', M.escRate], ['Median minutes to provider call', M.escMed], ['Standards items attested %', M.chkRate]] };
   return header('exec') + '<div class="kpis">' + kpi(M.runs, 'Simulation runs', sims + ' distinct simulations') + kpi(fmtH(M.hours), 'Facilitated hours', 'prebrief + scenario + debrief') +
     kpi(fmtH(M.stuHours), 'Student-hours', 'hours × students present') + kpi(fp(M.chkRate), 'INACSL items attested', 'on BRN Records') +
-    kpi(fp(M.compMet), 'Competency checks Met', 'auto-derived, assessed only') + kpi(fp(M.scanRate), 'Barcode scan rate', M.dosesNS + ' of ' + M.doses + ' doses not scanned') +
+    (M.r4runs ? kpi(fp(M.cjMet), 'Clinical judgment Met', 'Group C ratings, ' + M.r4runs + ' r4 runs') : kpi(fp(M.compMet), 'Competency checks Met', 'auto-derived, assessed only')) + kpi(fp(M.scanRate), 'Barcode scan rate', M.dosesNS + ' of ' + M.doses + ' doses not scanned') +
     kpi(fp(M.escRate), 'Change in condition escalated', M.escMed != null ? 'median ' + M.escMed + ' min to call' : 'no alerts') + kpi(fp(M.vCore), 'Core vital signs complete', M.vFirst != null ? 'median first set at ' + M.vFirst + ' min' : '') + (S.tk && S.tk.nclex.length ? (() => { const x = S.tk.nclex[S.tk.nclex.length - 1]; return kpi(fp(pct(x.passed, x.takers)), 'NCLEX-RN first-time pass rate', x.period); })() : '') + '</div>' +
     '<p class="note">' + esc(dates.length ? 'Runs dated ' + dates[0] + ' to ' + dates[dates.length - 1] + ', across ' + new Set(rows.map(r => r.semester)).size + ' semester(s) and ' + new Set(rows.map(r => r.course)).size + ' course(s).' : '') + '</p>' +
     '<h3>Core competency attainment</h3>' + stack(compItems, [{ k: 'good', l: 'Met', c: ST.good.c }, { k: 'warn', l: 'Partial', c: ST.warn.c }, { k: 'miss', l: 'Gap', c: ST.miss.c }]) +
@@ -800,12 +861,31 @@ R.objectives = rows => {
 R.comps = rows => {
   const cc = compCounts(rows), list = COMPS.map(c => Object.assign({ c: c }, cc[c.n], { as: cc[c.n].good + cc[c.n].warn + cc[c.n].miss }));
   const bySem = [...groupBy(rows, r => r.semester)].sort((a, b) => semKey(a[0]) - semKey(b[0]));
-  return header('comps', 'Met, Partial and Gap are derived automatically from what the team charted. Competencies 2, 3, 7 and 9 are rated by the facilitator in debrief; their results come from the evidence tracker’s Debrief Ratings tab when it is loaded, and show as debrief-rated otherwise.') +
+  const R4 = rows.filter(r => r.r4), dlv = R4.length ? '<h3>Delivered this run (Groups A and B, scoring rules r4)</h3>' + table([{ l: 'Competency', h: c => '<b>' + c.n + '. ' + esc(c.t) + '</b>' }, { l: 'Runs', n: 1, h: () => R4.length }, { l: 'Delivered', n: 1, h: c => R4.filter(r => r.delivered[c.n]).length }, { l: 'Delivered %', n: 1, h: c => '<b>' + fp(pct(R4.filter(r => r.delivered[c.n]).length, R4.length)) + '</b>' }, { l: 'Changed by facilitator', n: 1, h: c => R4.filter(r => r.delivered[c.n] !== r.dlvAuto[c.n]).length }], COMPS) + '<p class="note">Performance below comes from the Group C clinical judgment ratings for r4 runs, and from charting evidence for earlier runs.</p>' : '';
+  return header('comps', 'Met, Partial and Gap are derived automatically from what the team charted. Competencies 2, 3, 7 and 9 are rated by the facilitator in debrief; their results come from the Debrief ratings on the WillChart BRN Record (V242 and later) or the evidence tracker’s Debrief Ratings tab, and show as not yet rated otherwise.') +
     stack(list.filter(x => x.as).map(x => ({ l: x.c.n + '. ' + x.c.t, p: x })), [{ k: 'good', l: 'Met', c: ST.good.c }, { k: 'warn', l: 'Partial', c: ST.warn.c }, { k: 'miss', l: 'Gap', c: ST.miss.c }]) +
-    table([{ l: 'Competency', h: r => '<b>' + r.c.n + '. ' + esc(r.c.t) + '</b>', csv: r => r.c.n + '. ' + r.c.t }, { l: 'AACN Domains', h: r => r.c.dom.join(', '), csv: r => r.c.dom.join(' ') }, { l: 'Runs targeting', k: 'runs', n: 1 }, { l: 'As primary', k: 'prim', n: 1 }, { l: 'Met', k: 'good', n: 1 }, { l: 'Partial', k: 'warn', n: 1 }, { l: 'Gap', k: 'miss', n: 1 }, { l: 'Not assessed', k: 'na', n: 1 }, { l: 'Debrief-rated', k: 'debrief', n: 1 }, { l: 'Met %', n: 1, h: r => '<b>' + fp(pct(r.good, r.as)) + '</b>', csv: r => pct(r.good, r.as) }], list, 'competency_attainment') +
-    '<h3>Met % by semester</h3>' + table([{ l: 'Competency', h: r => r.c.n + '. ' + esc(r.c.t) }].concat(bySem.map(([s, v]) => ({ l: s, n: 1, h: r => { const k = compCounts(v)[r.c.n], a = k.good + k.warn + k.miss; return a ? fp(pct(k.good, a)) + ' <span class="note">(' + a + ')</span>' : '–'; } }))), list.filter(x => x.as)) + gapDrivers(rows) + FOOT;
+    table([{ l: 'Competency', h: r => '<b>' + r.c.n + '. ' + esc(r.c.t) + '</b>', csv: r => r.c.n + '. ' + r.c.t }, { l: 'AACN Domains', h: r => r.c.dom.join(', '), csv: r => r.c.dom.join(' ') }, { l: 'Runs targeting', k: 'runs', n: 1 }, { l: 'As primary', k: 'prim', n: 1 }, { l: 'Met', k: 'good', n: 1 }, { l: 'Partial', k: 'warn', n: 1 }, { l: 'Gap', k: 'miss', n: 1 }, { l: 'Not assessed', k: 'na', n: 1 }, { l: 'Not yet rated', k: 'debrief', n: 1 }, { l: 'Met %', n: 1, h: r => '<b>' + fp(pct(r.good, r.as)) + '</b>', csv: r => pct(r.good, r.as) }], list, 'competency_attainment') +
+    '<h3>Met % by semester</h3>' + table([{ l: 'Competency', h: r => r.c.n + '. ' + esc(r.c.t) }].concat(bySem.map(([s, v]) => ({ l: s, n: 1, h: r => { const k = compCounts(v)[r.c.n], a = k.good + k.warn + k.miss; return a ? fp(pct(k.good, a)) + ' <span class="note">(' + a + ')</span>' : '–'; } }))), list.filter(x => x.as)) + dlv + gapDrivers(rows) + FOOT;
 };
 
+R.cj = rows => {
+  const R4 = rows.filter(r => r.r4);
+  if (!R4.length) return header('cj') + '<div class="callout">No runs from WillChart V244 or later in this filter. Clinical judgment ratings start with scoring rules r4.</div>' + FOOT;
+  const items = Object.keys(CJI), cnt = k => { const v = R4.filter(r => cjApplies(r).indexOf(k) >= 0).map(r => r.cj[k] || ''); return { app: v.length, met: v.filter(x => x === 'Met').length, part: v.filter(x => x === 'Partial').length, gap: v.filter(x => x === 'Gap').length, nr: v.filter(x => !x).length }; };
+  const list = items.map(k => Object.assign({ k: k, t: CJI[k][0], step: CJI[k][1], cn: CJI[k][2], comps: CJI[k][3] }, cnt(k))).filter(x => x.app);
+  list.forEach(x => { x.rated = x.met + x.part + x.gap; x.metp = pct(x.met, x.rated); });
+  const M = measures(R4), bySem = [...groupBy(R4, r => r.semester)].sort((a, b) => semKey(a[0]) - semKey(b[0]));
+  const agg = key => [...new Set(list.map(x => x[key]))].map(v => { const L = list.filter(x => x[key] === v); const met = sum(L.map(x => x.met)), rt = sum(L.map(x => x.rated)); return { l: v, v: pct(met, rt), t: fp(pct(met, rt)) + ' (' + rt + ')' }; }).sort((a, b) => (a.v == null) - (b.v == null) || a.v - b.v);
+  S.csv = { name: 'clinical_judgment', cols: ['Item', 'Clinical judgment step', 'NCLEX Client Need', 'Runs', 'Met', 'Partial', 'Gap', 'Not rated', 'Met %'], rows: list.map(x => [x.k + '. ' + x.t, x.step, x.cn, x.app, x.met, x.part, x.gap, x.nr, x.metp]) };
+  return header('cj', 'Group C items are never pre-checked, so these rates show what teams actually did. Lowest first: these are the teaching targets.') +
+    '<div class="kpis">' + kpi(R4.length, 'Runs on scoring rules r4') + kpi(fp(M.cjMet), 'Clinical judgment Met', 'of items rated') + kpi(fp(M.cjRated), 'Items rated', 'facilitator completion') + '</div>' +
+    (M.cjRated != null && M.cjRated < 90 ? '<div class="callout">' + (100 - M.cjRated) + '% of clinical judgment items were left unrated. Unrated items are not counted as Met or Gap.</div>' : '') +
+    stack(list.filter(x => x.rated).sort((a, b) => (a.metp == null) - (b.metp == null) || a.metp - b.metp).map(x => ({ l: x.k + '. ' + x.t, p: { good: x.met, warn: x.part, miss: x.gap } })), [{ k: 'good', l: 'Met', c: ST.good.c }, { k: 'warn', l: 'Partial', c: ST.warn.c }, { k: 'miss', l: 'Gap', c: ST.miss.c }]) +
+    '<h3>By clinical judgment step</h3>' + bars(agg('step'), { max: 100 }) +
+    '<h3>By NCLEX-RN Client Need</h3>' + bars(agg('cn'), { max: 100, red: true }) +
+    '<h3>Met % by semester</h3>' + table([{ l: 'Item', h: x => '<b>' + x.k + '</b> ' + esc(x.t) }].concat(bySem.map(([sem, v]) => ({ l: sem, n: 1, h: x => { const L = v.filter(r => cjApplies(r).indexOf(x.k) >= 0).map(r => r.cj[x.k]).filter(Boolean); return L.length ? fp(pct(L.filter(y => y === 'Met').length, L.length)) + ' <span class="note">(' + L.length + ')</span>' : '–'; } }))), list) +
+    table([{ l: 'Item', h: x => '<b>' + x.k + '. ' + esc(x.t) + '</b>' }, { l: 'Step', h: x => esc(x.step) }, { l: 'Client Need', h: x => esc(x.cn) }, { l: 'Runs', n: 1, h: x => x.app }, { l: 'Met', n: 1, h: x => x.met }, { l: 'Partial', n: 1, h: x => x.part }, { l: 'Gap', n: 1, h: x => x.gap }, { l: 'Not rated', n: 1, h: x => x.nr }, { l: 'Met %', n: 1, h: x => '<b>' + fp(x.metp) + '</b>' }], list) + FOOT;
+};
 R.domains = rows => {
   const d = domainCounts(rows), cc = compCounts(rows);
   const list = Object.keys(DOMAINS).map(k => { const comps = COMPS.filter(c => c.dom.indexOf(+k) >= 0); const met = sum(comps.map(c => cc[c.n].good)), as = sum(comps.map(c => cc[c.n].good + cc[c.n].warn + cc[c.n].miss)); return { d: +k, t: DOMAINS[k], runs: d[k], p: pct(d[k], rows.length), comps: comps.map(c => c.n).join(', '), met: pct(met, as) }; });
@@ -820,7 +900,7 @@ R.currmap = rows => {
   const sims = [...groupBy(rows, r => r.sim)].sort((a, b) => a[0].localeCompare(b[0])).map(([k, v]) => { const r0 = v[0], map = SIM_COMPS[r0.pid] || SIM_COMPS_DEFAULT; return { sim: k, area: r0.area, runs: v.length, prim: map.primary || [], sup: map.support || [], def: !SIM_COMPS[r0.pid] }; });
   const cell = (s, n) => s.prim.indexOf(n) >= 0 ? '<span class="pill p-gap" title="Primary">P</span>' : s.sup.indexOf(n) >= 0 ? '<span class="pill p-na" title="Supporting">S</span>' : '';
   const cols = [{ l: 'Simulation', h: s => esc(s.sim) + (s.def ? ' <span class="note">(default map)</span>' : ''), csv: s => s.sim }, { l: 'Runs', k: 'runs', n: 1 }].concat(COMPS.map(c => ({ l: String(c.n), h: s => cell(s, c.n), csv: s => s.prim.indexOf(c.n) >= 0 ? 'P' : s.sup.indexOf(c.n) >= 0 ? 'S' : '' })));
-  const def = sims.filter(s => s.def).length;
+  const def = 0;
   return header('currmap', 'P = primary competency the simulation tests; S = supporting. Column numbers are the 10 program competencies.') +
     '<div class="legend">' + COMPS.map(c => '<span style="--c:transparent">' + c.n + ' ' + esc(c.t) + '</span>').join('') + '</div>' +
     (def ? '<div class="callout">' + def + ' simulation(s) still use WillChart’s default map (Patient-Centered Care primary). Giving each its own map in WillChart will make this curriculum map stronger.</div>' : '') +
@@ -867,7 +947,7 @@ R.vitals = rows => {
 
 R.ab = rows => {
   const A = rows.filter(r => r.group === 'Group A'), B = rows.filter(r => r.group === 'Group B'), a = measures(A), b = measures(B);
-  const L = [['Competency checks Met', 'compMet', '%', 1], ['Barcode scan rate', 'scanRate', '%', 1], ['Core vital signs charted', 'vCore', '%', 1], ['Complete vital signs', 'vFull', '%', 1], ['Median minutes to first vitals', 'vFirst', ' min', -1], ['Focused assessment signed', 'focused', '%', 1], ['Alerts escalated', 'escRate', '%', 1], ['Median minutes to provider call', 'escMed', ' min', -1], ['Runs with wrong-patient alert', 'wrongRuns', '%', -1], ['Distractor safe-stop rate', 'distStopRate', '%', 1]];
+  const L = [['Clinical judgment Met (r4)', 'cjMet', '%', 1], ['Competency checks Met', 'compMet', '%', 1], ['Barcode scan rate', 'scanRate', '%', 1], ['Core vital signs charted', 'vCore', '%', 1], ['Complete vital signs', 'vFull', '%', 1], ['Median minutes to first vitals', 'vFirst', ' min', -1], ['Focused assessment signed', 'focused', '%', 1], ['Alerts escalated', 'escRate', '%', 1], ['Median minutes to provider call', 'escMed', ' min', -1], ['Runs with wrong-patient alert', 'wrongRuns', '%', -1], ['Distractor safe-stop rate', 'distStopRate', '%', 1]];
   const rowsT = L.map(x => { const va = a[x[1]], vb = b[x[1]], d = va == null || vb == null ? null : vb - va; return { m: x[0], a: va == null ? '–' : va + x[2], b: vb == null ? '–' : vb + x[2], d: d == null ? '–' : (d > 0 ? '+' : '') + d + x[2], better: d == null || d === 0 ? '' : (d * x[3] > 0 ? 'Group B' : 'Group A') }; });
   return header('ab', 'Group A does the live simulation first; Group B does the matched virtual case (KeithRN or ATI) first, then the live simulation.') +
     '<div class="kpis">' + kpi(A.length, 'Group A runs (live first)') + kpi(B.length, 'Group B runs (virtual first)') + '</div>' +
@@ -877,7 +957,7 @@ R.ab = rows => {
 
 R.trends = rows => {
   const by = [...groupBy(rows, r => r.semester)].sort((a, b) => semKey(a[0]) - semKey(b[0])), labels = by.map(x => x[0].replace(/(Spring|Summer|Fall) (\d{2})(\d{2})/, (m, s, a, y) => s.slice(0, 2) + ' ' + y)), ms = by.map(x => measures(x[1]));
-  const S2 = [['Competency checks Met', 'compMet', '%', 100], ['Barcode scan rate', 'scanRate', '%', 100], ['Core vital signs charted', 'vCore', '%', 100], ['Alerts escalated', 'escRate', '%', 100], ['Median minutes to provider call', 'escMed', ' min'], ['Distractor safe-stop rate', 'distStopRate', '%', 100]];
+  const S2 = [['Clinical judgment Met (r4)', 'cjMet', '%', 100], ['Competency checks Met', 'compMet', '%', 100], ['Barcode scan rate', 'scanRate', '%', 100], ['Core vital signs charted', 'vCore', '%', 100], ['Alerts escalated', 'escRate', '%', 100], ['Median minutes to provider call', 'escMed', ' min'], ['Distractor safe-stop rate', 'distStopRate', '%', 100]];
   S.csv = { name: 'trends_by_semester', cols: ['Semester', 'Runs'].concat(S2.map(s => s[0])), rows: by.map((x, i) => [x[0], ms[i].runs].concat(S2.map(s => ms[i][s[1]]))) };
   return header('trends', 'Use this to close the loop: record what you changed and when, then show the measure moving.') +
     (by.length < 2 ? '<div class="callout">Only one semester in the current filter. Trends need two or more.</div>' : '') +
@@ -1104,7 +1184,7 @@ function applyTracker() {
     const hit = db.find(d => d.date === r.date && d.pid === r.pid && (!d.group || d.group === r.group));
     if (!hit) return;
     r.debrief = hit;
-    [2, 3, 7, 9].forEach(n => { const st = RATE[String(hit.r[n] || '').trim()]; if (!st) return; const ex = r.comps.find(c => c.n === n); if (ex) ex.st = st; else r.comps.push({ n: n, st: st, prim: false, rated: true }); });
+    [2, 3, 7, 9].forEach(n => { const st = RATE[String(hit.r[n] || '').trim()]; if (!st) return; const ex = r.comps.find(c => c.n === n); if (ex && ex.st !== 'debrief') return; /* a rating saved in WillChart wins */ if (ex) ex.st = st; else r.comps.push({ n: n, st: st, prim: false, rated: true }); });
   });
 }
 const simMap = () => (S.tk && S.tk.simmap.length ? S.tk.simmap : REF.simmap).filter(x => x.status !== 'Retired');
@@ -1179,7 +1259,7 @@ R.recon = rows => {
   S.csv = { name: 'competency_reconciliation', cols: ['Local competency', 'AACN domains', 'Runs targeted', 'Primary target', 'Met', 'Partial', 'Gap', 'Not assessed', 'Debrief rated', 'Assessed', 'Met % (from counts)', 'Gap % (from counts)', 'Share of targeted runs assessed', 'Check'],
     rows: list.map(x => [x.c.t, x.c.dom.join(', '), x.k.runs, x.k.prim, x.k.good, x.k.warn, x.k.miss, x.k.na, x.k.debrief, x.as, x.metp, x.gapp, x.share, x.chk]) };
   return header('recon', 'Every rate is recalculated from its counts. Paste the CSV into the tracker’s Insights Reconciliation tab before numbers go into a report.') +
-    table([{ l: 'Competency', h: x => '<b>' + x.c.n + '. ' + esc(x.c.t) + '</b>' }, { l: 'Runs targeted', n: 1, h: x => x.k.runs }, { l: 'Met', n: 1, h: x => x.k.good }, { l: 'Partial', n: 1, h: x => x.k.warn }, { l: 'Gap', n: 1, h: x => x.k.miss }, { l: 'Not assessed', n: 1, h: x => x.k.na }, { l: 'Debrief-rated, no rating', n: 1, h: x => x.k.debrief }, { l: 'Assessed', n: 1, h: x => x.as }, { l: 'Met %', n: 1, h: x => '<b>' + fp(x.metp) + '</b>' }, { l: 'Gap %', n: 1, h: x => fp(x.gapp) }, { l: 'Assessed share', n: 1, h: x => fp(x.share) }, { l: 'Check', h: x => '<span class="pill ' + (x.chk === 'OK' ? 'p-good' : 'p-warn') + '">' + esc(x.chk) + '</span>' }], list) +
+    table([{ l: 'Competency', h: x => '<b>' + x.c.n + '. ' + esc(x.c.t) + '</b>' }, { l: 'Runs targeted', n: 1, h: x => x.k.runs }, { l: 'Met', n: 1, h: x => x.k.good }, { l: 'Partial', n: 1, h: x => x.k.warn }, { l: 'Gap', n: 1, h: x => x.k.miss }, { l: 'Not assessed', n: 1, h: x => x.k.na }, { l: 'Not yet rated', n: 1, h: x => x.k.debrief }, { l: 'Assessed', n: 1, h: x => x.as }, { l: 'Met %', n: 1, h: x => '<b>' + fp(x.metp) + '</b>' }, { l: 'Gap %', n: 1, h: x => fp(x.gapp) }, { l: 'Assessed share', n: 1, h: x => fp(x.share) }, { l: 'Check', h: x => '<span class="pill ' + (x.chk === 'OK' ? 'p-good' : 'p-warn') + '">' + esc(x.chk) + '</span>' }], list) +
     '<div class="callout gray">Debrief ratings from the tracker fill competencies 2, 3, 7 and 9. ' + (S.tk ? sum([...S.recs.values()].map(r => r.debrief ? 1 : 0)) + ' run(s) matched a debrief rating row by date, simulation and group.' : 'No tracker loaded, so those stay empty.') + '</div>' + FOOT;
 };
 
@@ -1202,13 +1282,14 @@ R.trackerx = rows => {
 R.nclexplan = rows => {
   const te = teamEvidence(rows, x => x.cn), tj = teamEvidence(rows, x => x.cj), log = tkFilter();
   const tk = key => { const L = log.filter(x => (x.cn === key || x.cj === key)), sc = L.filter(x => x.scored); return { rows: L.length, as: sum(sc.map(x => x.assessed)), met: sum(sc.map(x => x.met)) }; };
-  const cn = CN_LIST.map(c => { const e = te.get(c.sub), t = tk(c.sub); return { c: c, e: e, t: t }; }), cj = CJ_LIST.map(c => ({ c: c, e: tj.get(c.step), t: tk(c.step) }));
+  const R4 = rows.filter(r => r.r4), cjm = (idx, v) => { const L = R4.flatMap(r => cjApplies(r).filter(k => CJI[k][idx] === v).map(k => r.cj[k]).filter(Boolean)); return L.length ? { metp: pct(L.filter(x => x === 'Met').length, L.length), n: L.length } : null; };
+  const cn = CN_LIST.map(c => { const e = te.get(c.sub), t = tk(c.sub); return { c: c, e: e, t: t, j: cjm(2, c.sub) }; }), cj = CJ_LIST.map(c => ({ c: c, e: tj.get(c.step), t: tk(c.step), j: cjm(1, c.step) }));
   S.csv = { name: 'nclex_test_plan_alignment', cols: ['Client Needs category', 'Subcategory', '2026 share of items', 'Simulations', 'Sim runs', 'Team Met %', 'Course log rows', 'Individual met %'], rows: cn.map(x => [x.c.cat, x.c.sub, x.c.pct, x.e ? x.e.sims.size : 0, x.e ? x.e.runs : 0, x.e ? x.e.metp : '', x.t.rows, x.t.as ? pct(x.t.met, x.t.as) : '']) };
   return header('nclexplan', 'Tags come from the Sim Map and the tracker’s Course Semester Log. These are alignment and practice measures, not predictors of NCLEX results.') +
     '<h3>Client Needs (NCSBN 2026 NCLEX-RN Test Plan)</h3>' + bars(cn.map(x => ({ l: x.c.sub, v: x.e ? x.e.metp : null, t: x.e ? fp(x.e.metp) + ' (' + x.e.runs + ')' : 'no sims' })), { max: 100 }) +
-    table([{ l: 'Category', h: x => esc(x.c.cat) }, { l: 'Subcategory', h: x => '<b>' + esc(x.c.sub) + '</b>' }, { l: 'Share of items', h: x => esc(x.c.pct) }, { l: 'Simulations', n: 1, h: x => x.e ? x.e.sims.size : 0 }, { l: 'Sim runs', n: 1, h: x => x.e ? x.e.runs : 0 }, { l: 'Team Met %', n: 1, h: x => x.e ? fp(x.e.metp) : '–' }, { l: 'Course log rows', n: 1, h: x => S.tk ? x.t.rows : '–' }, { l: 'Individual met %', n: 1, h: x => x.t.as ? fp(pct(x.t.met, x.t.as)) : '–' }], cn) +
+    table([{ l: 'Category', h: x => esc(x.c.cat) }, { l: 'Subcategory', h: x => '<b>' + esc(x.c.sub) + '</b>' }, { l: 'Share of items', h: x => esc(x.c.pct) }, { l: 'Simulations', n: 1, h: x => x.e ? x.e.sims.size : 0 }, { l: 'Sim runs', n: 1, h: x => x.e ? x.e.runs : 0 }, { l: 'Team Met %', n: 1, h: x => x.e ? fp(x.e.metp) : '–' }, { l: 'Clinical judgment Met %', n: 1, h: x => x.j ? '<b>' + fp(x.j.metp) + '</b> <span class="note">(' + x.j.n + ')</span>' : '–' }, { l: 'Course log rows', n: 1, h: x => S.tk ? x.t.rows : '–' }, { l: 'Individual met %', n: 1, h: x => x.t.as ? fp(pct(x.t.met, x.t.as)) : '–' }], cn) +
     (cn.filter(x => !x.e).length ? '<div class="callout">No simulation evidence for: <b>' + esc(cn.filter(x => !x.e).map(x => x.c.sub).join(', ')) + '</b>. Show where the curriculum covers these, or tag Sim Map rows that do.</div>' : '') +
-    '<h3>Clinical judgment (NCSBN CJMM)</h3>' + table([{ l: 'Step', h: x => '<b>' + esc(x.c.step) + '</b>' }, { l: 'What it means (paraphrase)', h: x => esc(x.c.d) }, { l: 'WillChart evidence', h: x => esc(x.c.ev) }, { l: 'Sim runs', n: 1, h: x => x.e ? x.e.runs : 0 }, { l: 'Team Met %', n: 1, h: x => x.e ? fp(x.e.metp) : '–' }, { l: 'Course log rows', n: 1, h: x => S.tk ? x.t.rows : '–' }, { l: 'Individual met %', n: 1, h: x => x.t.as ? fp(pct(x.t.met, x.t.as)) : '–' }], cj) +
+    '<h3>Clinical judgment (NCSBN CJMM)</h3>' + table([{ l: 'Step', h: x => '<b>' + esc(x.c.step) + '</b>' }, { l: 'What it means (paraphrase)', h: x => esc(x.c.d) }, { l: 'WillChart evidence', h: x => esc(x.c.ev) }, { l: 'Sim runs', n: 1, h: x => x.e ? x.e.runs : 0 }, { l: 'Team Met %', n: 1, h: x => x.e ? fp(x.e.metp) : '–' }, { l: 'Clinical judgment Met %', n: 1, h: x => x.j ? '<b>' + fp(x.j.metp) + '</b> <span class="note">(' + x.j.n + ')</span>' : '–' }, { l: 'Course log rows', n: 1, h: x => S.tk ? x.t.rows : '–' }, { l: 'Individual met %', n: 1, h: x => x.t.as ? fp(pct(x.t.met, x.t.as)) : '–' }], cj) +
     '<div class="callout gray">Source: NCSBN 2026 NCLEX-RN Test Plan, effective April 1, 2026; percentage ranges are unchanged from 2023. Generate solutions has no automatic WillChart measure; capture it in debrief.</div>' + FOOT;
 };
 
@@ -1251,7 +1332,7 @@ R.log = rows => header('log', rows.length + ' run(s).') + table([
   { l: 'Date', k: 'date' }, { l: 'Start', k: 'start' }, { l: 'Semester', k: 'semester' }, { l: 'Course', k: 'courseLabel' }, { l: 'Simulation', h: r => esc(r.chart) + (r.scen ? ' <span class="note">' + esc(r.scen) + '</span>' : ''), csv: r => r.sim }, { l: 'Group', k: 'group' },
   { l: 'Students', k: 'nstu', n: 1 }, { l: 'Scenario min', k: 'simMin', n: 1 }, { l: 'Facilitator', h: r => esc(facName(r.fac)), csv: r => facName(r.fac) }, { l: 'Evaluation', k: 'evType' },
   { l: 'Comp. Met', n: 1, h: r => { const a = r.comps.filter(c => ['good', 'warn', 'miss'].indexOf(c.st) >= 0); return a.length ? r.comps.filter(c => c.st === 'good').length + '/' + a.length + (r.compEst ? ' <span class="note">est.</span>' : '') : '–'; }, csv: r => { const a = r.comps.filter(c => ['good', 'warn', 'miss'].indexOf(c.st) >= 0); return a.length ? r.comps.filter(c => c.st === 'good').length + '/' + a.length : ''; } },
-  { l: 'Record', h: r => r.hasDoc ? '<span class="pill p-good">BRN Record</span>' : '<span class="pill p-na">Raw only</span>', csv: r => r.hasDoc ? 'BRN Record' : 'Raw only' }], rows, 'run_log') + FOOT;
+  { l: 'Record', h: r => r.hasDoc ? '<span class="pill p-good">BRN Record</span>' : '<span class="pill p-na">Raw only</span>', csv: r => r.hasDoc ? 'BRN Record' : 'Raw only' }, { l: 'WillChart / rules', h: r => esc(r.app) + '<div class="note">' + esc(r.scoring) + '</div>', csv: r => r.app + ' / ' + r.scoring }], rows, 'run_log') + FOOT;
 
 R.quality = rows => {
   const all = [...S.recs.values()], unk = all.filter(r => !r.known), est = all.filter(r => r.compEst), noDate = all.filter(r => r.ts <= 0), noN = all.filter(r => !r.nstu), noLen = all.filter(r => r.simMin == null);
@@ -1264,6 +1345,8 @@ R.quality = rows => {
       ['Missing scenario length', noLen.length, 'Scenario time excluded from hours.'],
       ['Missing date', noDate.length, 'Shown as 1970; fix the date on the BRN Record.']]) +
     '<p class="note">Chart list: ' + esc(REG_SRC) + '. Evidence tracker: ' + (S.tk ? esc(S.tk.src) + ' (' + S.tk.log.length + ' log rows, ' + S.tk.simmap.length + ' sim map rows, ' + S.tk.debrief.length + ' debrief ratings, ' + S.tk.nclex.length + ' NCLEX periods; ' + sum([...S.recs.values()].map(r => r.debrief ? 1 : 0)) + ' runs matched a debrief rating)' : 'not loaded; built-in draft Sim Map in use') + '.</p>' +
+    '<h3>WillChart version and scoring rules</h3>' + table([{ l: 'WillChart version', k: 0 }, { l: 'Scoring rules', k: 1 }, { l: 'Runs', k: 2, n: 1 }, { l: 'Runs with debrief ratings saved in WillChart', k: 3, n: 1 }], [...groupBy(all, r => r.app + '|' + r.scoring)].map(([k, v]) => k.split('|').concat([v.length, v.filter(r => r.wcRated).length])).sort((a, b) => String(a[0]).localeCompare(String(b[0])))) +
+    '<p class="note">Do not trend a competency across a scoring-rule change without saying so. Filter by scoring rules under More filters.</p>' +
     '<h3>Files read</h3>' + table([{ l: 'File (initials removed)', k: 0 }, { l: 'Type', k: 1 }], S.files) +
     (S.skipped.length ? '<h3>Skipped</h3>' + table([{ l: 'File', k: 0 }, { l: 'Reason', k: 1 }], S.skipped) : '') + FOOT;
 };
@@ -1301,12 +1384,12 @@ function exportCsv() { if (!S.csv) return; download('WillChart_Insights_' + S.cs
 function exportDataset() {
   const rows = filtered();
   const cols = ['record_id', 'date', 'semester', 'start', 'end', 'course', 'content_area', 'simulation', 'chart', 'scenario', 'diagnosis', 'patient_age', 'group', 'students', 'facilitator', 'prebrief_min', 'scenario_min', 'debrief_min', 'evaluation_type', 'remediation', 'brn_record',
-    'vital_sets', 'core_vitals', 'complete_vitals', 'first_vitals_min', 'systems_charted', 'assessment_signed', 'doses_scanned', 'doses_not_scanned', 'overrides', 'late_entries', 'wrong_patient', 'alerts', 'alerts_escalated', 'median_min_to_call', 'distractor_opened', 'distractor_stopped', 'distractor_failed', 'standards_unchecked', 'competencies_estimated']
+    'vital_sets', 'core_vitals', 'complete_vitals', 'first_vitals_min', 'systems_charted', 'assessment_signed', 'doses_scanned', 'doses_not_scanned', 'overrides', 'late_entries', 'wrong_patient', 'alerts', 'alerts_escalated', 'median_min_to_call', 'distractor_opened', 'distractor_stopped', 'distractor_failed', 'standards_unchecked', 'competencies_estimated', 'willchart_version', 'scoring_rules', 'facilitator_changes', 'review_items'].concat(Object.keys(CJI).map(k => 'cj_' + k)).concat(COMPS.map(c => 'delivered_' + c.n))
     .concat(COMPS.map(c => 'comp' + c.n + '_' + c.t.replace(/\W+/g, '_').toLowerCase()));
   const anon = new Map(), rid = r => { if (!anon.has(r.id)) anon.set(r.id, 'R' + String(anon.size + 1).padStart(4, '0')); return anon.get(r.id); };
   const data = rows.map(r => [rid(r), r.date, r.semester, r.start, r.end, r.course, r.area, r.sim, r.chart, r.scen, r.dx, r.age, r.group, r.nstu, facName(r.fac), r.pbMin, r.simMin, r.dbMin, r.evType, r.rem, r.hasDoc ? 'yes' : 'no',
     r.m.vSets, r.m.vCore ? 1 : 0, r.m.vFull ? 1 : 0, r.m.vFirstMin, r.m.secs.length, r.m.aDone ? 1 : 0, r.m.scanned, r.m.notScanned, r.m.overrides, r.m.late, r.m.wrongPt, r.m.alerts, r.m.acked, median(r.m.ackMins), r.m.distOpen, r.m.distStop, r.m.distFail,
-    Object.values(r.chk).filter(x => !x).length, r.compEst ? 1 : 0].concat(COMPS.map(c => { const k = r.comps.find(x => x.n === c.n); return k ? ST[k.st].l : ''; })));
+    Object.values(r.chk).filter(x => !x).length, r.compEst ? 1 : 0, r.app, r.scoring, r.r4 ? r.unchecks : '', r.r4 ? r.reviews : ''].concat(Object.keys(CJI).map(k => r.r4 ? (r.cj[k] || (cjApplies(r).indexOf(k) >= 0 ? 'Not rated' : '')) : '')).concat(COMPS.map(c => r.r4 ? (r.delivered[c.n] ? 1 : 0) : '')).concat(COMPS.map(c => { const k = r.comps.find(x => x.n === c.n); return k ? ST[k.st].l : ''; })));
   download('WillChart_Insights_dataset_' + stamp() + '.csv', '﻿' + [cols].concat(data).map(r => r.map(csvCell).join(',')).join('\r\n'), 'text/csv');
   toast('De-identified dataset exported (' + rows.length + ' records).');
 }
