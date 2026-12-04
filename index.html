@@ -147,10 +147,7 @@ details.src summary{cursor:pointer;font-size:12.5px;color:var(--ink2);font-weigh
 
   <div class="card" id="filterCard">
     <h2>2. Filter</h2>
-    <label class="f" for="fSem">Semester</label><select class="in" id="fSem"></select>
-    <label class="f" for="fCourse">Course</label><select class="in" id="fCourse"></select>
-    <label class="f" for="fSim">Simulation</label><select class="in" id="fSim"></select>
-    <label class="f" for="fGroup">Group</label><select class="in" id="fGroup"></select>
+    <div id="fBox"></div>
     <div class="row2">
       <div><label class="f" for="fFrom">From</label><input class="in" type="date" id="fFrom"></div>
       <div><label class="f" for="fTo">To</label><input class="in" type="date" id="fTo"></div>
@@ -481,7 +478,11 @@ function applyReg(r) {
   r.scen = (g && g[2]) || '';
   r.dx = (g && g[3]) || r.docDx || '';
   const ag = g && /^\d+$/.test(String(g[4]).trim()) ? +g[4] : null; r.age = ag; r.geri = ag != null && ag >= 65;
-  r.area = areaOf(r.course);
+  const nc = courseOf(r.course) || courseOf(r.docCourse);
+  r.nurs = nc ? nc[0] : ''; r.nursTitle = nc ? nc[1] : ''; r.level = nc ? nc[2] : '';
+  r.area = nc ? nc[3] : areaOf(r.course); if (r.area === 'Practice') r.area = 'Other';
+  r.courseLabel = nc ? nc[0] + ' ' + nc[1] : r.course;
+  r.track = 'Pre-licensure BSN';
   r.sim = r.course + (r.scen ? ' · Sim ' + String(r.scen).replace(/^S/i, '') : '') + ' · ' + r.chart;
   r.known = !!g;
 }
@@ -526,26 +527,81 @@ function clearAll(silent) {
 /* =====================================================================
    FILTERS
    ===================================================================== */
-const F = () => ({ sem: $('fSem').value, course: $('fCourse').value, sim: $('fSim').value, group: $('fGroup').value, from: $('fFrom').value, to: $('fTo').value });
+/* Simpson University Betty M. Dean School of Nursing: clinical and lab courses from the pre-licensure BSN curriculum sheet (rev. 1/30/2023).
+   The pattern matches the course names WillChart puts on its charts. Edit this list if the curriculum changes. */
+const COURSES = [
+  ['NURS 2310', 'Foundations of Nursing and Professional Seminar', 'Sophomore', 'Medical-Surgical', /fundamental|foundation/i],
+  ['NURS 2320', 'Health Assessment and Nursing Skills', 'Sophomore', 'Medical-Surgical', /health assess|nursing skills/i],
+  ['NURS 2340', 'Nursing Care: Older Adult', 'Sophomore', 'Geriatrics', /older adult|geri/i],
+  ['NURS 3350', 'Nursing Care: Adult II', 'Junior', 'Medical-Surgical', /adult (health )?(ii|2)\b/i],
+  ['NURS 3310', 'Nursing Care: Adult I', 'Junior', 'Medical-Surgical', /adult (health )?(i|1)\b/i],
+  ['NURS 3330', 'Nursing Care: Mental Health and Professional Seminar', 'Junior', 'Mental Health / Psychiatric', /mental|psych/i],
+  ['NURS 3360', 'Nursing Care: Maternal and Newborn', 'Junior', 'Obstetrics', /\bob\b|obstet|matern|newborn/i],
+  ['NURS 3370', 'Nursing Care: Child and Adolescent', 'Junior', 'Pediatrics', /\bpeds?\b|pediatric|child|adolesc/i],
+  ['NURS 3380', 'Health Promotion', 'Junior', 'Community / Public Health', /health promotion/i],
+  ['NURS 4310', 'Nursing Care: Critically Ill Adult', 'Senior', 'Medical-Surgical', /critical/i],
+  ['NURS 4320', 'Nursing Care: Community and Public Health', 'Senior', 'Community / Public Health', /community|public health/i],
+  ['NURS 4340', 'Leadership and Management in Nursing', 'Senior', 'Medical-Surgical', /leadership|management/i],
+  ['NURS 4350W', 'Nursing Capstone and Professional Seminar', 'Senior', 'Medical-Surgical', /capstone/i]];
+const courseOf = name => COURSES.find(c => c[4].test(String(name || ''))) || null;
+const AREAS = ['Medical-Surgical', 'Obstetrics', 'Pediatrics', 'Mental Health / Psychiatric', 'Geriatrics', 'Community / Public Health', 'Other'];
+const LEVELS = [['Sophomore', '2000-level courses'], ['Junior', '3000-level courses'], ['Senior', '4000-level courses']];
+function semesterList() {
+  const yrs = [...S.recs.values()].map(r => +String(r.semester).slice(-4)).filter(y => y > 1990);
+  const y1 = Math.max(new Date().getFullYear() + 1, ...yrs), y0 = Math.min(2023, ...yrs), out = [];
+  for (let y = y1; y >= y0; y--) ['Fall', 'Summer', 'Spring'].forEach(t => out.push(t + ' ' + y));
+  return out;
+}
+function regSims() {
+  const out = new Map();
+  Object.keys(REG).map(Number).filter(p => p !== PRACTICE_ID && DISTRACTOR.indexOf(p) < 0).forEach(pid => { const r = { pid: pid, docPatient: '', docCourse: '', docDx: '' }; applyReg(r); if (!out.has(r.sim)) out.set(r.sim, r); });
+  S.recs.forEach(r => { if (!out.has(r.sim)) out.set(r.sim, r); });
+  return [...out.values()].sort((a, b) => (a.nurs || 'Z').localeCompare(b.nurs || 'Z') || String(a.scen).localeCompare(String(b.scen), undefined, { numeric: true }) || a.chart.localeCompare(b.chart));
+}
+const sessionOf = r => { const m = hhmmMin(r.start); return m == null ? 'Not recorded' : m < 720 ? 'Morning' : 'Afternoon'; };
+const FDEF = [
+  { id: 'fSem', l: 'Semester', all: 'All semesters', opts: () => semesterList().map(v => ({ v: v })), m: (r, v) => r.semester === v },
+  { id: 'fTrack', l: 'Program track', all: 'All tracks', opts: () => [{ v: 'Pre-licensure BSN' }, { v: 'RN-BSN (post-licensure)' }], m: (r, v) => (r.track || 'Pre-licensure BSN') === v },
+  { id: 'fLevel', l: 'Program level', all: 'All levels', opts: () => LEVELS.map(x => ({ v: x[0], l: x[0] + ' (' + x[1] + ')' })), m: (r, v) => r.level === v },
+  { id: 'fCourse', l: 'Course', all: 'All courses', opts: () => COURSES.map(c => ({ v: c[0], l: c[0] + ' ' + c[1], g: c[2] })).concat([{ v: 'Other', l: 'Other / not mapped to a NURS course', g: 'Other' }]), m: (r, v) => (r.nurs || 'Other') === v },
+  { id: 'fArea', l: 'BRN content area', all: 'All content areas', opts: () => AREAS.map(v => ({ v: v, l: v === 'Geriatrics' ? 'Geriatrics (course or patient 65+)' : v })), m: (r, v) => v === 'Geriatrics' ? (r.area === v || r.geri) : r.area === v },
+  { id: 'fSim', l: 'Simulation', all: 'All simulations', opts: () => regSims().map(r => ({ v: r.sim, l: (r.scen ? 'Sim ' + String(r.scen).replace(/^S/i, '') + ': ' : '') + r.chart + (r.dx ? ' (' + r.dx + ')' : ''), g: r.nurs ? r.nurs + ' ' + r.nursTitle : r.course })), m: (r, v) => r.sim === v },
+  { id: 'fGroup', l: 'Group', all: 'All groups', opts: () => [{ v: 'Group A', l: 'Group A (live sim first)' }, { v: 'Group B', l: 'Group B (virtual sim first)' }, { v: 'Unknown', l: 'Group not recorded' }], m: (r, v) => r.group === v },
+  { id: 'fSession', l: 'Session', all: 'Morning and afternoon', opts: () => [{ v: 'Morning' }, { v: 'Afternoon' }, { v: 'Not recorded', l: 'Start time not recorded' }], m: (r, v) => sessionOf(r) === v },
+  { id: 'fComp', l: 'Core competency targeted', all: 'All competencies', opts: () => COMPS.map(c => ({ v: String(c.n), l: c.n + '. ' + c.t })), m: (r, v) => r.comps.some(c => c.n === +v) },
+  { id: 'fDomain', l: 'AACN Essentials domain', all: 'All domains', opts: () => Object.keys(DOMAINS).map(d => ({ v: d, l: 'Domain ' + d + ': ' + DOMAINS[d] })), m: (r, v) => r.comps.some(c => (COMPS[c.n - 1] || { dom: [] }).dom.indexOf(+v) >= 0) },
+  { id: 'fEval', l: 'Evaluation type', all: 'All evaluation types', opts: () => [{ v: 'Formative' }, { v: 'Summative' }, { v: 'High-stakes' }], m: (r, v) => r.evType === v },
+  { id: 'fFac', l: 'Facilitator', all: 'All facilitators', opts: () => { const f = [...new Set([...S.recs.values()].map(r => r.fac || ''))].sort(); return (f.length ? f : ['']).map(v => ({ v: v || '(none)', l: v ? facName(v) : 'Not recorded' })); }, m: (r, v) => (r.fac || '(none)') === v },
+  { id: 'fRec', l: 'Record type', all: 'All records', opts: () => [{ v: 'doc', l: 'Printed BRN Record' }, { v: 'raw', l: 'Raw run data only (estimated)' }], m: (r, v) => (v === 'doc') === !!r.hasDoc }
+];
+const F = () => { const o = { from: $('fFrom').value, to: $('fTo').value }; FDEF.forEach(d => o[d.id] = ($(d.id) || {}).value || ''); return o; };
 function filtered() {
   const f = F();
-  return [...S.recs.values()].filter(r => (!f.sem || r.semester === f.sem) && (!f.course || r.course === f.course) && (!f.sim || r.sim === f.sim) && (!f.group || r.group === f.group) && (!f.from || r.date >= f.from) && (!f.to || r.date <= f.to)).sort((a, b) => a.ts - b.ts || String(a.start).localeCompare(String(b.start)));
+  return [...S.recs.values()].filter(r => FDEF.every(d => !f[d.id] || d.m(r, f[d.id])) && (!f.from || r.date >= f.from) && (!f.to || r.date <= f.to)).sort((a, b) => a.ts - b.ts || String(a.start).localeCompare(String(b.start)));
 }
-function fillSelect(id, label, vals) {
-  const el = $(id), cur = el.value;
-  el.innerHTML = '<option value="">All ' + label + '</option>' + vals.map(v => '<option' + (v === cur ? ' selected' : '') + '>' + esc(v) + '</option>').join('');
-  if (cur && vals.indexOf(cur) < 0) el.value = '';
+function buildFilterBox() {
+  const one = d => '<label class="f" for="' + d.id + '">' + esc(d.l) + '</label><select class="in" id="' + d.id + '"></select>';
+  $('fBox').innerHTML = FDEF.slice(0, 7).map(one).join('') + '<details class="src" style="margin-top:12px"><summary>More filters (session, competency, domain, evaluation, facilitator, record type)</summary>' + FDEF.slice(7).map(one).join('') + '</details>';
+  FDEF.forEach(d => $(d.id).addEventListener('change', render));
 }
 function refreshFilters() {
-  const all = [...S.recs.values()], u = k => [...new Set(all.map(r => r[k]).filter(Boolean))];
-  fillSelect('fSem', 'semesters', u('semester').sort((a, b) => semKey(b) - semKey(a)));
-  fillSelect('fCourse', 'courses', u('course').sort());
-  fillSelect('fSim', 'simulations', u('sim').sort());
-  fillSelect('fGroup', 'groups', u('group').sort());
+  const all = [...S.recs.values()], has = all.length > 0;
+  FDEF.forEach(d => {
+    const el = $(d.id), cur = el.value, opts = d.opts();
+    const label = o => esc(o.l || o.v) + (has ? ' (' + all.filter(r => d.m(r, o.v)).length + ')' : '');
+    let html = '<option value="">' + esc(d.all) + (has ? ' (' + all.length + ')' : '') + '</option>', g = null;
+    opts.forEach(o => {
+      if (o.g !== undefined && o.g !== g) { html += (g !== null ? '</optgroup>' : '') + '<optgroup label="' + esc(o.g) + '">'; g = o.g; }
+      html += '<option value="' + esc(o.v) + '"' + (o.v === cur ? ' selected' : '') + '>' + label(o) + '</option>';
+    });
+    if (g !== null) html += '</optgroup>';
+    el.innerHTML = html;
+    if (cur && !opts.some(o => o.v === cur)) el.value = '';
+  });
 }
 function filterText() {
   const f = F(), p = [];
-  if (f.sem) p.push(f.sem); if (f.course) p.push(f.course); if (f.sim) p.push(f.sim); if (f.group) p.push(f.group);
+  FDEF.forEach(d => { if (f[d.id]) { const o = d.opts().find(x => x.v === f[d.id]); p.push((o && (o.l || o.v)) || f[d.id]); } });
   if (f.from || f.to) p.push((f.from || 'start') + ' to ' + (f.to || 'today'));
   return p.length ? p.join(' · ') : 'All loaded data';
 }
@@ -694,7 +750,7 @@ function objRate(rows) { const o = rows.flatMap(r => r.objs); return o.length ? 
 function domainCounts(rows) { const d = {}; for (let i = 1; i <= 10; i++) d[i] = 0; rows.forEach(r => { const seen = {}; r.comps.forEach(c => (COMPS[c.n - 1] || { dom: [] }).dom.forEach(x => seen[x] = 1)); Object.keys(seen).forEach(x => d[x]++); }); return d; }
 
 R.hours = rows => {
-  const by = [...groupBy(rows, r => r.area + '|' + r.course)].map(([k, v]) => { const [a, c] = k.split('|'); return { area: a, course: c, runs: v.length, pb: sum(v.map(r => r.pbMin)), sim: sum(v.map(r => r.simMin)), db: sum(v.map(r => r.dbMin)), tot: sum(v.map(totalMin)), stu: sum(v.map(r => r.nstu || 0)), stuH: sum(v.map(r => totalMin(r) * (r.nstu || 0))), missing: v.filter(r => r.simMin == null).length }; }).sort((a, b) => a.area.localeCompare(b.area) || a.course.localeCompare(b.course));
+  const by = [...groupBy(rows, r => r.area + '|' + r.courseLabel)].map(([k, v]) => { const [a, c] = k.split('|'); return { area: a, course: c, runs: v.length, pb: sum(v.map(r => r.pbMin)), sim: sum(v.map(r => r.simMin)), db: sum(v.map(r => r.dbMin)), tot: sum(v.map(totalMin)), stu: sum(v.map(r => r.nstu || 0)), stuH: sum(v.map(r => totalMin(r) * (r.nstu || 0))), missing: v.filter(r => r.simMin == null).length }; }).sort((a, b) => a.area.localeCompare(b.area) || a.course.localeCompare(b.course));
   const M = measures(rows), noN = rows.filter(r => !r.nstu).length;
   return header('hours', 'Student-hours multiply each run’s total time by the number of students recorded on the BRN Record.') +
     '<div class="kpis">' + kpi(fmtH(M.hours), 'Facilitated hours') + kpi(fmtH(sum(rows.map(r => r.simMin))), 'Scenario hours only') + kpi(fmtH(M.stuHours), 'Student-hours') + kpi(median(rows.map(r => r.simMin)) == null ? '–' : median(rows.map(r => r.simMin)) + ' min', 'Median scenario length') + '</div>' +
@@ -717,7 +773,7 @@ R.inacsl = rows => {
 R.objectives = rows => {
   const docRows = rows.filter(r => r.objs.length);
   const by = [...groupBy(docRows.flatMap(r => r.objs.map(o => Object.assign({ course: r.course }, o))), o => o.tag)].map(([k, v]) => ({ tag: (OBJ_TAGS.find(t => t[0] === k) || [0, 0, k])[2], y: v.filter(o => o.met).length, n: v.length, p: pct(v.filter(o => o.met).length, v.length) })).sort((a, b) => a.p - b.p);
-  const byC = [...groupBy(docRows, r => r.course)].map(([k, v]) => { const o = v.flatMap(r => r.objs); return { course: k, runs: v.length, y: o.filter(x => x.met).length, n: o.length, p: pct(o.filter(x => x.met).length, o.length) }; });
+  const byC = [...groupBy(docRows, r => r.courseLabel)].map(([k, v]) => { const o = v.flatMap(r => r.objs); return { course: k, runs: v.length, y: o.filter(x => x.met).length, n: o.length, p: pct(o.filter(x => x.met).length, o.length) }; });
   return header('objectives') + (docRows.length < rows.length ? '<p class="note">' + (rows.length - docRows.length) + ' run(s) without a printed BRN Record are not included.</p>' : '') +
     '<h3>By objective type</h3>' + bars(by.map(b => ({ l: b.tag, v: b.p, t: fp(b.p) })), { max: 100 }) +
     table([{ l: 'Objective type', k: 'tag' }, { l: 'Met', k: 'y', n: 1 }, { l: 'Total', k: 'n', n: 1 }, { l: 'Rate', n: 1, h: r => fp(r.p), csv: r => r.p }], by, 'objectives_met') +
@@ -833,7 +889,7 @@ R.fac = rows => {
 };
 
 R.log = rows => header('log', rows.length + ' run(s).') + table([
-  { l: 'Date', k: 'date' }, { l: 'Start', k: 'start' }, { l: 'Semester', k: 'semester' }, { l: 'Course', k: 'course' }, { l: 'Simulation', h: r => esc(r.chart) + (r.scen ? ' <span class="note">' + esc(r.scen) + '</span>' : ''), csv: r => r.sim }, { l: 'Group', k: 'group' },
+  { l: 'Date', k: 'date' }, { l: 'Start', k: 'start' }, { l: 'Semester', k: 'semester' }, { l: 'Course', k: 'courseLabel' }, { l: 'Simulation', h: r => esc(r.chart) + (r.scen ? ' <span class="note">' + esc(r.scen) + '</span>' : ''), csv: r => r.sim }, { l: 'Group', k: 'group' },
   { l: 'Students', k: 'nstu', n: 1 }, { l: 'Scenario min', k: 'simMin', n: 1 }, { l: 'Facilitator', h: r => esc(facName(r.fac)), csv: r => facName(r.fac) }, { l: 'Evaluation', k: 'evType' },
   { l: 'Comp. Met', n: 1, h: r => { const a = r.comps.filter(c => ['good', 'warn', 'miss'].indexOf(c.st) >= 0); return a.length ? r.comps.filter(c => c.st === 'good').length + '/' + a.length + (r.compEst ? ' <span class="note">est.</span>' : '') : '–'; }, csv: r => { const a = r.comps.filter(c => ['good', 'warn', 'miss'].indexOf(c.st) >= 0); return a.length ? r.comps.filter(c => c.st === 'good').length + '/' + a.length : ''; } },
   { l: 'Record', h: r => r.hasDoc ? '<span class="pill p-good">BRN Record</span>' : '<span class="pill p-na">Raw only</span>', csv: r => r.hasDoc ? 'BRN Record' : 'Raw only' }], rows, 'run_log') + FOOT;
@@ -866,7 +922,7 @@ function render() {
   ['bCsv', 'bData', 'bPrint', 'bClear'].forEach(id => $(id).disabled = !has);
   if (!has) { renderEmpty(); return; }
   const rows = filtered(); S.csv = null;
-  if (!rows.length) { $('report').innerHTML = header(S.report) + '<p class="note">No records match the current filters.</p>'; return; }
+  if (!rows.length) { $('report').innerHTML = header(S.report) + '<div class="callout gray">No simulation runs match <b>' + esc(filterText()) + '</b>. The numbers in each filter menu show how many runs fall under each choice. Change a filter, press Reset filters, or load more drives.</div>'; return; }
   try { $('report').innerHTML = R[S.report](rows); }
   catch (e) { console.error(e); $('report').innerHTML = header(S.report) + '<div class="callout">This report could not be built from the loaded data: ' + esc(e.message) + '</div>'; }
   $('bCsv').disabled = !S.csv;
@@ -909,8 +965,10 @@ $('bClear').onclick = () => clearAll(false);
 $('bCsv').onclick = exportCsv;
 $('bData').onclick = exportDataset;
 $('bPrint').onclick = () => window.print();
-['fSem', 'fCourse', 'fSim', 'fGroup', 'fFrom', 'fTo', 'fHideFac'].forEach(id => $(id).addEventListener('change', render));
-$('bReset').onclick = () => { ['fSem', 'fCourse', 'fSim', 'fGroup', 'fFrom', 'fTo'].forEach(id => $(id).value = ''); render(); };
+buildFilterBox();
+['fFrom', 'fTo'].forEach(id => $(id).addEventListener('change', render));
+$('fHideFac').addEventListener('change', () => { refreshFilters(); render(); });
+$('bReset').onclick = () => { FDEF.map(d => d.id).concat(['fFrom', 'fTo']).forEach(id => $(id).value = ''); render(); };
 const dz = $('drop');
 ['dragenter', 'dragover'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('over'); }));
 ['dragleave', 'drop'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); if (ev === 'drop' || e.target === document.documentElement) dz.classList.remove('over'); }));
