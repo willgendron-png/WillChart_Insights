@@ -6,7 +6,7 @@ A standalone, offline-first tool for turning WillChart BRN Record and `willchart
 
 ## Use on your computer
 
-1. Download [`index.html`](https://raw.githubusercontent.com/willgendron-png/WillChart_Insights/main/index.html) to your computer. If it opens as a page, use your browser's **Save page as** command and save it as an HTML file.
+1. Right-click [`index.html`](https://raw.githubusercontent.com/willgendron-png/WillChart_Insights/main/index.html) and choose **Save link as**. Keep the `.html` extension (you can rename the downloaded file to `WillChart_Insights.html`).
 2. Open the saved HTML file in a current desktop browser; no installation or server is needed.
 3. Choose a folder or select the WillChart files you want to analyze. Use **Choose files** if your browser does not support folder selection.
 
